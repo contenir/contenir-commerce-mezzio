@@ -2,7 +2,7 @@
     "name": "contenir/contenir-commerce-mezzio",
     "description": "Mezzio adapter for contenir/contenir-commerce: the shop's web layer, starting with a cart kept in the session, with handlers and default templates a site overrides.",
     "type": "library",
-    "license": "MIT",
+    "license": "BSD-3-Clause",
     "keywords": [
         "contenir",
         "commerce",

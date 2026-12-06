@@ -1,0 +1,76 @@
+<?php
+
+/**
+ * The default cart page, for laminas-view. A content fragment: it renders inside the site's layout.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.cart.template. Every form posts back to the cart page.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Mezzio\Cart\PricedCart $cart
+ * @var Contenir\Commerce\Mezzio\Cart\CartProblem|null $problem
+ */
+?>
+<section class="cart">
+    <h1 class="cart__title">Your cart</h1>
+    <?php if (null !== $problem): ?>
+        <p class="cart__problem" role="alert"><?= $this->escapeHtml($problem->message()) ?></p>
+    <?php endif ?>
+    <?php if ($cart->isEmpty()): ?>
+        <p class="cart__empty">Your cart is empty.</p>
+    <?php else: ?>
+        <table class="cart__lines">
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Price</th>
+                    <th scope="col">Quantity</th>
+                    <th scope="col">Total</th>
+                    <th scope="col"><span class="visually-hidden">Remove</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($cart->lines as $line): ?>
+                    <tr class="cart__line<?= $line->available ? '' : ' cart__line--unavailable' ?>">
+                        <td>
+                            <?= $this->escapeHtml($line->getTitle()) ?>
+                            <?php if (null !== $line->getLabel()): ?>
+                                <span class="cart__label"><?= $this->escapeHtml($line->getLabel()) ?></span>
+                            <?php endif ?>
+                            <?php if (! $line->available): ?>
+                                <span class="cart__unavailable">No longer available in this quantity</span>
+                            <?php endif ?>
+                        </td>
+                        <td><?= $this->escapeHtml($line->getUnitPrice()->format()) ?></td>
+                        <td>
+                            <form method="post" class="cart__update">
+                                <input type="hidden" name="action" value="update">
+                                <input type="hidden" name="item_variant_id" value="<?= $line->itemVariantId ?>">
+                                <label>
+                                    <span class="visually-hidden">Quantity</span>
+                                    <input type="number" name="quantity" min="0" value="<?= $line->quantity ?>">
+                                </label>
+                                <button type="submit">Update</button>
+                            </form>
+                        </td>
+                        <td><?= $this->escapeHtml($line->total->format()) ?></td>
+                        <td>
+                            <form method="post" class="cart__remove">
+                                <input type="hidden" name="action" value="remove">
+                                <input type="hidden" name="item_variant_id" value="<?= $line->itemVariantId ?>">
+                                <button type="submit">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach ?>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row" colspan="3">Subtotal</th>
+                    <td><?= $this->escapeHtml($cart->subtotal->format()) ?></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    <?php endif ?>
+</section>

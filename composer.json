@@ -19,7 +19,7 @@
         "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
         "contenir/contenir-commerce": "^2.0.0-RC3",
         "mezzio/mezzio-session": "^1.15",
-        "mezzio/mezzio-template": "^3.0",
+        "mezzio/mezzio-template": "^2.10 || ^3.0",
         "psr/container": "^1.1 || ^2.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",

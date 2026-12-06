@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b93984300d75700a7a7a0e61059f5705",
+    "content-hash": "79b175357171c0bb57b5a409acd849f0",
     "packages": [
         {
             "name": "contenir/contenir-commerce",

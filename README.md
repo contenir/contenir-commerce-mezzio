@@ -19,7 +19,8 @@ handlers and the order emails are to follow.
   container
 - [mezzio-session](https://docs.mezzio.dev/mezzio-session/) with a persistence adapter, such as
   mezzio-session-ext, and its `SessionMiddleware` piped before the cart
-- mezzio-template 3, with a renderer for the default template (laminas-view, through mezzio-laminasviewrenderer)
+- mezzio-template 2.10 or 3, with a renderer for the default template (laminas-view, through
+  mezzio-laminasviewrenderer)
 - A PSR-17 response factory in the container (laminas-diactoros's `ConfigProvider` registers one)
 
 ## Install

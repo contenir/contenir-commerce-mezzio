@@ -7,6 +7,7 @@ namespace Contenir\Commerce\Mezzio\Tests\TestAsset\Template;
 use Laminas\View\Model\ViewModel;
 use Laminas\View\Renderer\PhpRenderer;
 use Laminas\View\Resolver\TemplateMapResolver;
+use Mezzio\Template\TemplatePath;
 use Mezzio\Template\TemplateRendererInterface;
 use Override;
 
@@ -15,7 +16,7 @@ use function is_array;
 
 /**
  * Renders "namespace::name" templates with laminas-view from the namespace paths a config provider gives, as
- * mezzio-laminasviewrenderer does, without a layout.
+ * mezzio-laminasviewrenderer does, without a layout, for version 2 or 3 of mezzio-template.
  */
 final readonly class LaminasViewTemplates implements TemplateRendererInterface
 {
@@ -29,8 +30,23 @@ final readonly class LaminasViewTemplates implements TemplateRendererInterface
     #[Override]
     public function addDefaultParam(string $templateName, string $param, mixed $value): void {}
 
+    /**
+     * Version 2 of the interface has it; version 3 doesn't.
+     */
+    public function addPath(string $path, ?string $namespace = null): void {}
+
+    /**
+     * Version 2 of the interface has it; version 3 doesn't.
+     *
+     * @return list<TemplatePath>
+     */
+    public function getPaths(): array
+    {
+        return [];
+    }
+
     #[Override]
-    public function render(string $name, array|object $params = []): string
+    public function render(string $name, $params = []): string
     {
         [$namespace, $template] = explode('::', $name, limit: 2);
         $renderer = new PhpRenderer();

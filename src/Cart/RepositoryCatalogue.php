@@ -10,7 +10,8 @@ use Override;
 
 /**
  * The catalogue as contenir-commerce stores it, read through its repositories, so a site's own item and variant
- * entities are the ones returned.
+ * entities are the ones returned. Rows are re-read even when the entity manager already holds them, so stock and
+ * listing are always as stored now.
  *
  * @api
  */
@@ -24,12 +25,12 @@ final readonly class RepositoryCatalogue implements CatalogueInterface
     #[Override]
     public function find(int $itemVariantId): ?CatalogueEntry
     {
-        $variant = $this->variants->find($itemVariantId);
+        $variant = $this->variants->findCurrent($itemVariantId);
         if (null === $variant) {
             return null;
         }
 
-        $item = $this->items->find($variant->itemId);
+        $item = $this->items->findCurrent($variant->itemId);
 
         return null === $item ? null : new CatalogueEntry($item, $variant);
     }

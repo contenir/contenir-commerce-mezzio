@@ -61,6 +61,18 @@ final class RepositoryCatalogueTest extends TestCase
         );
     }
 
+    #[Test]
+    public function itReadsTheRowsAsStoredNowEvenWhenAlreadyLoaded(): void
+    {
+        $id = $this->insertVariant(stock: 3);
+        $this->catalogue->find($id);
+        $this->pdo->exec("UPDATE item SET status = 'unlisted'");
+        $this->pdo->exec('UPDATE item_variant SET stock = 1');
+        $entry = $this->catalogue->find($id);
+
+        static::assertSame([false, 1], [$entry?->item->isListed(), $entry?->variant->stock]);
+    }
+
     protected function setUp(): void
     {
         $this->setUpDatabase();

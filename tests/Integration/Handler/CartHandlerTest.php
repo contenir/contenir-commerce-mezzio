@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Contenir\Commerce\Mezzio\Tests\Unit\Handler;
+namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 
 use Contenir\Commerce\Mezzio\Cart\CartEditor;
 use Contenir\Commerce\Mezzio\Cart\CartPricer;
@@ -26,7 +26,12 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
-#[Group('unit')]
+/**
+ * The handler with its real collaborators (session storage, editor, pricer and responses) over an in-memory
+ * catalogue and mezzio-session's session.
+ */
+#[Group('integration')]
+#[Group('handler')]
 final class CartHandlerTest extends TestCase
 {
     private RecordingTemplates $templates;

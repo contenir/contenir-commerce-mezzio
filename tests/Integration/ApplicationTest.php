@@ -4,20 +4,19 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Tests\Integration;
 
+use Contenir\Commerce\ConfigProvider as CommerceConfigProvider;
 use Contenir\Commerce\Mezzio\ConfigProvider;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\LaminasViewTemplates;
 use Contenir\Commerce\Mezzio\Tests\Trait\SqliteDatabaseTrait;
-use Contenir\Commerce\Model\Repository\ItemRepository;
-use Contenir\Commerce\Model\Repository\ItemVariantRepository;
-use Contenir\Db\Model\EntityManager;
-use Contenir\Db\Model\Type\TypeRegistry;
+use Contenir\Db\Model\ConfigProvider as DbModelConfigProvider;
 use Laminas\Diactoros\ResponseFactory;
 use Laminas\Diactoros\ServerRequest;
 use Laminas\ServiceManager\ServiceManager;
 use Mezzio\Session\Session;
 use Mezzio\Session\SessionInterface;
 use Mezzio\Template\TemplateRendererInterface;
+use PhpDb\Adapter\AdapterInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,8 +26,8 @@ use Psr\Http\Message\ResponseInterface;
 use function array_merge_recursive;
 
 /**
- * The cart page as a site wires it: the package's config provider in a real service manager, contenir-commerce's
- * repositories on SQLite, and the default template rendered by laminas-view. Each request gets its own container and
+ * The cart page as a site wires it: contenir-db-model's, contenir-commerce's and this package's config providers in a
+ * real service manager over SQLite, and the default template rendered by laminas-view. Each request gets its own container and
  * entity manager, as under PHP-FPM; the session carries the cart between them.
  */
 #[Group('integration')]
@@ -147,22 +146,22 @@ final class ApplicationTest extends TestCase
 
     private function handler(): CartHandler
     {
-        $provider  = new ConfigProvider();
-        $em        = new EntityManager($this->adapter);
-        $container = new ServiceManager(array_merge_recursive($provider->getDependencies(), [
-            'services' => [
-                'config'                         => ['contenir_commerce_mezzio' => ['cart' => ['max_quantity' => 5]]],
-                ItemRepository::class            => new ItemRepository($em),
-                ItemVariantRepository::class     => new ItemVariantRepository(
-                    $em,
-                    $this->adapter,
-                    TypeRegistry::withDefaults(),
-                ),
-                ResponseFactoryInterface::class  => new ResponseFactory(),
-                TemplateRendererInterface::class => new LaminasViewTemplates($provider->getTemplates()['paths']),
+        $provider     = new ConfigProvider();
+        $dependencies = array_merge_recursive(
+            (new DbModelConfigProvider())()['dependencies'],
+            (new CommerceConfigProvider())()['dependencies'],
+            $provider->getDependencies(),
+        );
+        $dependencies['services'] = [
+            'config'                         => [
+                ...(new DbModelConfigProvider())(),
+                'contenir_commerce' => ['cart_max_quantity' => 5],
             ],
-        ]));
-        $handler = $container->get(CartHandler::class);
+            AdapterInterface::class          => $this->adapter,
+            ResponseFactoryInterface::class  => new ResponseFactory(),
+            TemplateRendererInterface::class => new LaminasViewTemplates($provider->getTemplates()['paths']),
+        ];
+        $handler = (new ServiceManager($dependencies))->get(CartHandler::class);
 
         return $handler instanceof CartHandler ? $handler : static::fail('The container has no cart handler');
     }

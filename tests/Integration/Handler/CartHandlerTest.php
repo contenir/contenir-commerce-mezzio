@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 
-use Contenir\Commerce\Mezzio\Cart\CartEditor;
-use Contenir\Commerce\Mezzio\Cart\CartPricer;
+use Contenir\Commerce\Cart\CartEditor;
+use Contenir\Commerce\Cart\CartPricer;
+use Contenir\Commerce\Cart\PricedCart;
+use Contenir\Commerce\Config\CommerceSettings;
 use Contenir\Commerce\Mezzio\Cart\CartProblem;
-use Contenir\Commerce\Mezzio\Cart\PricedCart;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
 use Contenir\Commerce\Mezzio\Handler\CartResponses;
-use Contenir\Commerce\Mezzio\Tests\TestAsset\Catalogue\InMemoryCatalogue;
-use Contenir\Commerce\Mezzio\Tests\TestAsset\Factory\CatalogueFactory;
+use Contenir\Commerce\Mezzio\Tests\TestAsset\Shipping\FreeShipping;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\RecordingTemplates;
+use Contenir\Commerce\Mezzio\Tests\Trait\SqliteDatabaseTrait;
+use Contenir\Commerce\Model\Repository\ItemRepository;
+use Contenir\Commerce\Model\Repository\ItemVariantRepository;
+use Contenir\Commerce\Order\OrderPricing;
+use Contenir\Db\Model\Type\TypeRegistry;
 use Laminas\Diactoros\ResponseFactory;
 use Laminas\Diactoros\ServerRequest;
 use Mezzio\Session\Exception\SessionNotInitializedException;
@@ -27,16 +32,51 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * The handler with its real collaborators (session storage, editor, pricer and responses) over an in-memory
- * catalogue and mezzio-session's session.
+ * The handler with contenir-commerce's cart editor and pricer over its repositories on in-memory SQLite, and
+ * mezzio-session's session. Variant 1 costs $90.00 with 10 in stock, variant 2 $45.00 with 5, and variant 3 is of an
+ * unlisted item; the session holds two of variant 1.
  */
 #[Group('integration')]
 #[Group('handler')]
 final class CartHandlerTest extends TestCase
 {
+    use SqliteDatabaseTrait;
+
     private RecordingTemplates $templates;
 
     private Session $session;
+
+    /**
+     * @return array<string, array{array<string, string>, list<array{variant: int, quantity: int}>}>
+     */
+    public static function acceptedChanges(): array
+    {
+        return [
+            'adding a variant' => [
+                ['item_variant_id' => '2', 'quantity' => '1'],
+                [['variant' => 1, 'quantity' => 2], ['variant' => 2, 'quantity' => 1]],
+            ],
+            'adding to a line' => [['item_variant_id' => '1', 'quantity' => '3'], [['variant' => 1, 'quantity' => 5]]],
+            'updating a line'  => [
+                ['action' => 'update', 'item_variant_id' => '1', 'quantity' => '4'],
+                [['variant' => 1, 'quantity' => 4]],
+            ],
+            'removing a line'  => [['action' => 'remove', 'item_variant_id' => '1'], []],
+        ];
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, int, CartProblem}>
+     */
+    public static function refusedChanges(): array
+    {
+        return [
+            'an unreadable change' => [['item_variant_id' => 'one'], 400, CartProblem::Invalid],
+            'past the stock'       => [['item_variant_id' => '2', 'quantity' => '6'], 422, CartProblem::NotEnoughStock],
+            'an unlisted item'     => [['item_variant_id' => '3'], 422, CartProblem::Unavailable],
+            'past the most'        => [['item_variant_id' => '1', 'quantity' => '98'], 422, CartProblem::TooMany],
+        ];
+    }
 
     /**
      * @return array<string, array{string}>
@@ -49,11 +89,16 @@ final class CartHandlerTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, string>                            $body
+     * @param list<array{variant: int, quantity: int}> $expected
+     */
     #[Test]
-    public function aChangeIsKeptAndTheBuyerSentBackToTheCart(): void
+    #[DataProvider('acceptedChanges')]
+    public function aChangeIsKeptAndTheBuyerSentBackToTheCart(array $body, array $expected): void
     {
         $response = $this->handler()->handle(
-            $this->request('POST', ['item_variant_id' => '9', 'quantity' => '1'])->withUri(
+            $this->request('POST', $body)->withUri(
                 (new ServerRequest())->getUri()
                     ->withPath('/shop/cart')
                     ->withQuery('from=print'),
@@ -61,27 +106,34 @@ final class CartHandlerTest extends TestCase
         );
 
         static::assertSame(
-            [303, '/shop/cart', [['variant' => 7, 'quantity' => 2], ['variant' => 9, 'quantity' => 1]], null],
+            [303, '/shop/cart', $expected, null],
             [
                 $response->getStatusCode(),
                 $response->getHeaderLine('Location'),
-                $this->session->get('contenir_commerce_cart'),
+                $this->session->get('contenir_commerce_cart', []),
                 $this->templates->name,
             ],
         );
     }
 
+    /**
+     * @param array<string, string> $body
+     */
     #[Test]
-    public function aRefusedChangeShowsTheCartAsItWasWithTheProblem(): void
-    {
-        $response = $this->handler()->handle($this->request('POST', ['item_variant_id' => '9', 'quantity' => '6']));
+    #[DataProvider('refusedChanges')]
+    public function aRefusedChangeShowsTheCartAsItWasWithTheProblem(
+        array $body,
+        int $status,
+        CartProblem $problem,
+    ): void {
+        $response = $this->handler()->handle($this->request('POST', $body));
 
         static::assertSame(
-            [422, CartProblem::NotEnoughStock, 18_000, false],
+            [$status, $problem, 18_000, false],
             [
                 $response->getStatusCode(),
                 $this->renderedProblem(),
-                $this->renderedCart()->subtotal->amount,
+                $this->renderedCart()->totals->items->amount,
                 $this->session->hasChanged(),
             ],
         );
@@ -119,7 +171,7 @@ final class CartHandlerTest extends TestCase
                 $response->getHeaderLine('Content-Type'),
                 (string) $response->getBody(),
                 $this->templates->name,
-                $this->renderedCart()->subtotal->amount,
+                $this->renderedCart()->totals->items->amount,
                 $this->renderedProblem(),
                 $this->session->hasChanged(),
             ],
@@ -132,32 +184,45 @@ final class CartHandlerTest extends TestCase
         $this->session = new Session([
             'contenir_commerce_cart' => [
                 ['variant' => 404, 'quantity' => 1],
-                ['variant' => 7, 'quantity' => 2],
+                ['variant' => 1, 'quantity' => 2],
             ],
         ]);
 
         $this->handler()->handle($this->request('GET'));
 
-        static::assertSame([['variant' => 7, 'quantity' => 2]], $this->session->get('contenir_commerce_cart'));
+        static::assertSame([['variant' => 1, 'quantity' => 2]], $this->session->get('contenir_commerce_cart'));
     }
 
     protected function setUp(): void
     {
+        $this->setUpDatabase();
+        $this->insertVariant(
+            title: 'Headland, Dawn',
+            price: 9_000,
+            stock: 10,
+        );
+        $this->insertVariant(
+            title: 'Swan Bay',
+            price: 4_500,
+            stock: 5,
+        );
+        $this->insertVariant(
+            title: 'Withdrawn',
+            status: 'unlisted',
+        );
         $this->templates = new RecordingTemplates();
-        $this->session   = new Session(['contenir_commerce_cart' => [['variant' => 7, 'quantity' => 2]]]);
+        $this->session   = new Session(['contenir_commerce_cart' => [['variant' => 1, 'quantity' => 2]]]);
     }
 
     private function handler(): CartHandler
     {
-        $catalogue = new InMemoryCatalogue(
-            CatalogueFactory::entry(7, price: 9_000, stock: 10),
-            CatalogueFactory::entry(9, price: 4_500, stock: 5),
-        );
+        $items    = new ItemRepository($this->em);
+        $variants = new ItemVariantRepository($this->em, $this->adapter, TypeRegistry::withDefaults());
 
         return new CartHandler(
             new SessionCart(),
-            new CartEditor($catalogue),
-            new CartPricer($catalogue),
+            new CartEditor($items, $variants),
+            new CartPricer($items, $variants, new OrderPricing(new FreeShipping(), new CommerceSettings())),
             new CartResponses($this->templates, new ResponseFactory()),
         );
     }

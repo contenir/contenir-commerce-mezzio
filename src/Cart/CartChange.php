@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Cart;
 
+use Contenir\Commerce\Cart\Cart;
+use Contenir\Commerce\Cart\CartEditor;
+use Contenir\Commerce\Exception\CartLineRejectedException;
+use Contenir\Db\Model\Exception\ExceptionInterface as DbModelException;
+
 use function in_array;
 use function is_array;
 use function is_int;
@@ -76,5 +81,21 @@ final readonly class CartChange
         }
 
         return is_string($value) && 1 === preg_match('/^\d{1,9}$/D', $value) ? (int) $value : null;
+    }
+
+    /**
+     * The cart with the change made through contenir-commerce's CartEditor, which checks it against the stored
+     * variant. Removing a line is never refused.
+     *
+     * @throws CartLineRejectedException When the line's new quantity cannot be bought.
+     * @throws DbModelException
+     */
+    public function applyTo(Cart $cart, CartEditor $editor): Cart
+    {
+        return match ($this->action) {
+            self::ADD => $editor->add($cart, $this->itemVariantId, $this->quantity),
+            self::UPDATE => $editor->update($cart, $this->itemVariantId, $this->quantity),
+            self::REMOVE => $cart->without($this->itemVariantId),
+        };
     }
 }

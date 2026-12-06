@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Tests\Unit\Cart;
 
-use Contenir\Commerce\Mezzio\Cart\Cart;
-use Contenir\Commerce\Mezzio\Cart\CartLine;
+use Contenir\Commerce\Cart\Cart;
+use Contenir\Commerce\Cart\CartLine;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
 use Mezzio\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;

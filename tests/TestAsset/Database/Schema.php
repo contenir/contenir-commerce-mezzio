@@ -21,7 +21,7 @@ final class Schema
             )',
             'CREATE TABLE item_variant (
                 item_variant_id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, label TEXT, sku TEXT,
-                price INTEGER NOT NULL DEFAULT 0, stock INTEGER, sequence INTEGER NOT NULL DEFAULT 0,
+                price INTEGER NOT NULL DEFAULT 0, stock INTEGER, shipping_class_id INTEGER, sequence INTEGER NOT NULL DEFAULT 0,
                 created TEXT, updated TEXT
             )',
         ];

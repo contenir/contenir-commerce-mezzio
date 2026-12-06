@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Cart;
 
+use Contenir\Commerce\Cart\Cart;
 use Mezzio\Session\SessionInterface;
 
 use function is_array;
 use function is_int;
 
 /**
- * Keeps the cart in the buyer's session, under one key, as a list of variant id and quantity pairs, which survive a
+ * Keeps contenir-commerce's Cart in the buyer's session, under one key, as a list of variant id and quantity pairs, which survive a
  * session serialised as JSON as well as PHP's own. An empty cart is not kept at all.
  *
  * @api

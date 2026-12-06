@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Handler;
 
+use Contenir\Commerce\Cart\PricedCart;
 use Contenir\Commerce\Mezzio\Cart\CartOptions;
 use Contenir\Commerce\Mezzio\Cart\CartProblem;
-use Contenir\Commerce\Mezzio\Cart\PricedCart;
 use Mezzio\Template\TemplateRendererInterface;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -29,7 +29,7 @@ final readonly class CartResponses
     ) {}
 
     /**
-     * The cart, with the problem that stopped a change, if any. The template receives "cart", a PricedCart, and
+     * The cart, with the problem that stopped a change, if any. The template receives "cart", contenir-commerce's PricedCart, and
      * "problem", a CartProblem or null.
      *
      * @throws RuntimeException When the response body cannot be written.

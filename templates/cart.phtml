@@ -7,7 +7,7 @@
  * another template in contenir_commerce_mezzio.cart.template. Every form posts back to the cart page.
  *
  * @var Laminas\View\Renderer\PhpRenderer $this
- * @var Contenir\Commerce\Mezzio\Cart\PricedCart $cart
+ * @var Contenir\Commerce\Cart\PricedCart $cart
  * @var Contenir\Commerce\Mezzio\Cart\CartProblem|null $problem
  */
 ?>
@@ -67,7 +67,7 @@
             <tfoot>
                 <tr>
                     <th scope="row" colspan="3">Subtotal</th>
-                    <td><?= $this->escapeHtml($cart->subtotal->format()) ?></td>
+                    <td><?= $this->escapeHtml($cart->totals->items->format()) ?></td>
                     <td></td>
                 </tr>
             </tfoot>

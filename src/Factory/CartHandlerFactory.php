@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Contenir\Commerce\Mezzio\Factory;
 
-use Contenir\Commerce\Mezzio\Cart\CartEditor;
-use Contenir\Commerce\Mezzio\Cart\CartPricer;
+use Contenir\Commerce\Cart\CartEditor;
+use Contenir\Commerce\Cart\CartPricer;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
 use Contenir\Commerce\Mezzio\Handler\CartResponses;

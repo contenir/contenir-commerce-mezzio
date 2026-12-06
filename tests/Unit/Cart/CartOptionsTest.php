@@ -15,25 +15,19 @@ use PHPUnit\Framework\TestCase;
 final class CartOptionsTest extends TestCase
 {
     /**
-     * @return array<string, array{array<mixed>, array{string, string, int}}>
+     * @return array<string, array{array<mixed>, array{string, string}}>
      */
     public static function configs(): array
     {
-        $defaults = ['contenir-commerce::cart', 'contenir_commerce_cart', 99];
+        $defaults = ['contenir-commerce::cart', 'contenir_commerce_cart'];
 
         return [
             'no config'                         => [[], $defaults],
             'no cart settings'                  => [['contenir_commerce_mezzio' => []], $defaults],
             'a package setting of another type' => [['contenir_commerce_mezzio' => 'yes'], $defaults],
             'every setting'                     => [
-                [
-                    'contenir_commerce_mezzio' => ['cart' => [
-                        'template'     => 'app::basket',
-                        'session_key'  => 'basket',
-                        'max_quantity' => 1,
-                    ]],
-                ],
-                ['app::basket', 'basket', 1],
+                ['contenir_commerce_mezzio' => ['cart' => ['template' => 'app::basket', 'session_key' => 'basket']]],
+                ['app::basket', 'basket'],
             ],
         ];
     }
@@ -53,20 +47,12 @@ final class CartOptionsTest extends TestCase
                 ['session_key' => ''],
                 'contenir_commerce_mezzio.cart.session_key must be a non-empty string, got string',
             ],
-            'a maximum that is not an integer'    => [
-                ['max_quantity' => '10'],
-                'contenir_commerce_mezzio.cart.max_quantity must be an integer, got string',
-            ],
-            'a maximum of zero'                   => [
-                ['max_quantity' => 0],
-                'The most units in a cart line must be at least 1, got 0',
-            ],
         ];
     }
 
     /**
-     * @param array<mixed>        $config
-     * @param array{string, string, int} $expected
+     * @param array<mixed>           $config
+     * @param array{string, string} $expected
      */
     #[Test]
     #[DataProvider('configs')]
@@ -74,15 +60,12 @@ final class CartOptionsTest extends TestCase
     {
         $options = CartOptions::fromConfig($config);
 
-        static::assertSame($expected, [$options->template, $options->sessionKey, $options->maxQuantity]);
+        static::assertSame($expected, [$options->template, $options->sessionKey]);
     }
 
-    /**
-     * @param array<mixed> $cart
-     */
     #[Test]
     #[DataProvider('invalidSettings')]
-    public function itRefusesASettingOfTheWrongTypeOrOutOfRange(mixed $cart, string $message): void
+    public function itRefusesASettingOfTheWrongType(mixed $cart, string $message): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage($message);

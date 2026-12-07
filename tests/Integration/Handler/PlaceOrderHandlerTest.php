@@ -7,11 +7,13 @@ namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 use Contenir\Commerce\Mezzio\Checkout\ReviewPage;
 use Contenir\Commerce\Mezzio\Handler\PlaceOrderHandler;
 use Contenir\Commerce\Mezzio\Handler\ReviewHandler;
+use Contenir\Commerce\Mezzio\Tests\TestAsset\Event\ThrowingDispatcher;
 use Contenir\Commerce\Mezzio\Tests\Trait\CheckoutApplicationTrait;
 use Laminas\Escaper\Escaper;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ResponseInterface;
 
 use function array_column;
@@ -61,6 +63,36 @@ final class PlaceOrderHandlerTest extends TestCase
                 $this->orders(),
                 null !== $next && $next !== $attempt && str_contains($page, "name=\"attempt\" value=\"{$next}\""),
                 $this->lines(),
+            ],
+        );
+    }
+
+    #[Test]
+    public function aFailureAfterTheCardMayHaveBeenChargedEndsTheAttemptSoItIsNeverChargedTwice(): void
+    {
+        $attempt  = $this->review($this->insertVariant(stock: 5));
+        $failing  = [EventDispatcherInterface::class => new ThrowingDispatcher()];
+        $response = $this->handle(
+            PlaceOrderHandler::class,
+            'POST',
+            [
+                ...self::CARD,
+                'attempt' => $attempt,
+                'csrf'    => $this->csrfToken(),
+            ],
+            services: $failing,
+        );
+        $again  = $this->pay($attempt);
+        $orders = $this->orders();
+
+        static::assertSame(
+            [502, true, 400, 1, ['paid']],
+            [
+                $response->getStatusCode(),
+                str_contains((string) $response->getBody(), "Order reference: {$orders[0]['order_ref']}"),
+                $again->getStatusCode(),
+                count($this->gateway->charges),
+                array_column($orders, 'status'),
             ],
         );
     }

@@ -10,7 +10,6 @@ use Contenir\Commerce\Cart\CartPricer;
 use Contenir\Commerce\Exception\ExceptionInterface as CommerceException;
 use Contenir\Commerce\Exception\ItemUnavailableException;
 use Contenir\Commerce\Exception\PaymentDeclinedException;
-use Contenir\Commerce\Exception\PaymentFailedException;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
 use Contenir\Commerce\Mezzio\Checkout\CardForm;
 use Contenir\Commerce\Mezzio\Checkout\CheckoutOptions;
@@ -51,8 +50,10 @@ use function is_string;
  * - declined: the pending order is deleted, and the review is shown again with the reason and a new attempt token;
  * - an item sold meanwhile: the pending order is deleted, the item is taken out of the cart, and the problem page
  *   says the card was not charged;
- * - no answer from the provider: the order is kept, pending, and the problem page asks the buyer to contact the
- *   shop with its reference before paying again.
+ * - no answer from the provider, or any other failure once the card may have been charged (the order not saved
+ *   after the provider approved it, a listener that threw): the order is kept, and the problem page asks the buyer
+ *   to contact the shop with its reference before paying again. The attempt ends either way, so a form submitted
+ *   again is never charged a second time.
  *
  * The card is read from the request and passed to the gateway, and is never kept, shown again or logged. The session
  * must be locked for the length of a request (as mezzio-session-ext's is, unless it is configured as non-locking),
@@ -168,7 +169,7 @@ final readonly class PlaceOrderHandler implements RequestHandlerInterface
             $this->sessionCart->write($session, $this->available($ready->cart->cart));
 
             return $this->responses->problem(CheckoutProblem::Unavailable, $e->getTitles());
-        } catch (PaymentFailedException) {
+        } catch (Throwable) {
             $this->payment->end($session);
 
             return $this->responses->problem(CheckoutProblem::Unconfirmed, orderRef: $order->orderRef);

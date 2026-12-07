@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 
 use Contenir\Commerce\Mezzio\Checkout\ReviewPage;
+use Contenir\Commerce\Mezzio\Handler\CartHandler;
 use Contenir\Commerce\Mezzio\Handler\ReviewHandler;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Shipping\CountryShipping;
 use Contenir\Commerce\Mezzio\Tests\Trait\CheckoutApplicationTrait;
@@ -154,6 +155,25 @@ final class ReviewHandlerTest extends TestCase
     }
 
     #[Test]
+    public function aVoucherCodeEnteredOnTheCartIsShownOnTheReview(): void
+    {
+        $this->putInCart($this->insertVariant(price: 9_000));
+        $this->giveDetails();
+        $this->insertVoucher('SAVE10', 1_000);
+        $this->handle(CartHandler::class, 'POST', ['action' => 'voucher', 'voucher_code' => 'save10']);
+        $page = (string) $this->handle(ReviewHandler::class)->getBody();
+
+        static::assertSame(
+            [true, true, true],
+            [
+                str_contains($page, 'Discount (SAVE10)'),
+                str_contains($page, '<td>-$10.00</td>'),
+                str_contains($page, 'name="voucher_code" value="SAVE10"'),
+            ],
+        );
+    }
+
+    #[Test]
     public function aVoucherCodeIsKeptAndItsDiscountShown(): void
     {
         $this->putInCart($this->insertVariant(price: 9_000));
@@ -176,6 +196,18 @@ final class ReviewHandlerTest extends TestCase
                 str_contains($page, '<td>$95.00</td>'),
             ],
         );
+    }
+
+    #[Test]
+    public function aVoucherCodeTakenOffOnTheCartIsGoneFromTheReview(): void
+    {
+        $this->putInCart($this->insertVariant(price: 9_000));
+        $this->giveDetails();
+        $this->insertVoucher('SAVE10', 1_000);
+        $this->handle(ReviewHandler::class, 'POST', ['voucher_code' => 'SAVE10', 'csrf' => $this->csrfToken()]);
+        $this->handle(CartHandler::class, 'POST', ['action' => 'voucher', 'voucher_code' => '']);
+
+        static::assertStringNotContainsString('Discount (', (string) $this->handle(ReviewHandler::class)->getBody());
     }
 
     #[Test]

@@ -4,7 +4,8 @@
  * The default cart page, for laminas-view. A content fragment: it renders inside the site's layout.
  *
  * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
- * another template in contenir_commerce_mezzio.cart.template. Every form posts back to the cart page.
+ * another template in contenir_commerce_mezzio.cart.template. Every form posts back to the cart page. The voucher
+ * form posts its code as "voucher_code" with the action "voucher"; the voucher's Remove button posts an empty code.
  *
  * @var Laminas\View\Renderer\PhpRenderer $this
  * @var Contenir\Commerce\Cart\PricedCart $cart
@@ -15,6 +16,9 @@
     <h1 class="cart__title">Your cart</h1>
     <?php if (null !== $problem): ?>
         <p class="cart__problem" role="alert"><?= $this->escapeHtml($problem->message()) ?></p>
+    <?php endif ?>
+    <?php if (null !== $cart->voucherProblem): ?>
+        <p class="cart__problem" role="alert"><?= $this->escapeHtml($cart->voucherProblem->message()) ?></p>
     <?php endif ?>
     <?php if ($cart->isEmpty()): ?>
         <p class="cart__empty">Your cart is empty.</p>
@@ -70,7 +74,31 @@
                     <td><?= $this->escapeHtml($cart->totals->items->format()) ?></td>
                     <td></td>
                 </tr>
+                <?php if (null !== $cart->totals->voucher): ?>
+                    <tr class="cart__discount">
+                        <th scope="row" colspan="3">Discount (<?= $this->escapeHtml($cart->totals->voucher->code) ?>)</th>
+                        <td>-<?= $this->escapeHtml($cart->totals->discount->format()) ?></td>
+                        <td>
+                            <form method="post" class="cart__voucher-remove">
+                                <input type="hidden" name="action" value="voucher">
+                                <input type="hidden" name="voucher_code" value="">
+                                <button type="submit">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr class="cart__total">
+                        <th scope="row" colspan="3">Total before shipping</th>
+                        <td><?= $this->escapeHtml($cart->totals->total->format()) ?></td>
+                        <td></td>
+                    </tr>
+                <?php endif ?>
             </tfoot>
         </table>
+        <form method="post" class="cart__voucher">
+            <input type="hidden" name="action" value="voucher">
+            <label for="voucher_code">Voucher code</label>
+            <input type="text" id="voucher_code" name="voucher_code" value="<?= $this->escapeHtmlAttr((string) $cart->totals->voucher?->code) ?>">
+            <button type="submit">Apply</button>
+        </form>
     <?php endif ?>
 </section>

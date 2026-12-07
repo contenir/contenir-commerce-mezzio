@@ -70,6 +70,15 @@ cannot read) or 422 (contenir-commerce's `CartLineProblem`) status. Lines whose 
 session as the cart is shown; lines that can no longer be bought (unlisted, or short of stock) stay, marked, and are
 left out of the totals.
 
+### A voucher code
+
+A POST with `action` `voucher` enters the `voucher_code` it carries, and an empty one takes it off; either way the
+buyer is sent back to the cart with a 303. The code is kept with the checkout (under the checkout's `session_key`), so
+the review step prices the order with it, and the review's own voucher form changes the same code. The cart is shown
+priced with it: contenir-commerce's `CartPricer` takes the voucher's discount off the items. A code that cannot be used
+is not applied and is forgotten, and the priced cart's `voucherProblem` (contenir-commerce's `VoucherProblem`, from
+its voucher rules) says why, once.
+
 ### The template
 
 The cart is rendered with `contenir-commerce::cart`, a laminas-view template the package ships, which renders inside
@@ -77,7 +86,8 @@ the site's layout. It receives:
 
 - `cart`, contenir-commerce's `Cart\PricedCart`, priced by its `CartPricer` without a delivery address: its `lines`
   (each a `PricedLine` with `getTitle()`, `getLabel()`, `getUnitPrice()`, `quantity`, `total` and `available`), its
-  `totals` (`items`, `shipping`, `total`, `tax`), and `isEmpty()` and `hasUnavailable()`;
+  `totals` (`items`, `discount`, `voucher`, `shipping`, `total`, `tax`), its `voucherProblem` (a
+  `VoucherProblem` with `message()`, or null), and `isEmpty()` and `hasUnavailable()`;
 - `problem`, this package's `Cart\CartProblem` that stopped a change, or null; `message()` gives a sentence for the buyer.
 
 A site overrides it with a template of its own at `cart.phtml` in a path it adds for the `contenir-commerce`

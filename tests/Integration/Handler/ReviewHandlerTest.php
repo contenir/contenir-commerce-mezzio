@@ -6,6 +6,7 @@ namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 
 use Contenir\Commerce\Mezzio\Checkout\ReviewPage;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
+use Contenir\Commerce\Mezzio\Handler\CheckoutDetailsHandler;
 use Contenir\Commerce\Mezzio\Handler\ReviewHandler;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Shipping\CountryShipping;
 use Contenir\Commerce\Mezzio\Tests\Trait\CheckoutApplicationTrait;
@@ -158,9 +159,9 @@ final class ReviewHandlerTest extends TestCase
     public function aVoucherCodeEnteredOnTheCartIsShownOnTheReview(): void
     {
         $this->putInCart($this->insertVariant(price: 9_000));
-        $this->giveDetails();
         $this->insertVoucher('SAVE10', 1_000);
         $this->handle(CartHandler::class, 'POST', ['action' => 'voucher', 'voucher_code' => 'save10']);
+        $this->handle(CheckoutDetailsHandler::class, 'POST', [...self::details(), 'csrf' => $this->csrfToken()]);
         $page = (string) $this->handle(ReviewHandler::class)->getBody();
 
         static::assertSame(

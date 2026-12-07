@@ -58,7 +58,7 @@ A GET shows the cart. A POST changes it and redirects back to the page with a 30
 
 | Field | Value |
 | --- | --- |
-| `action` | `add` (the default) adds to the variant's line; `update` sets its quantity, and 0 removes it; `remove` removes it |
+| `action` | `add` (the default) adds to the variant's line; `update` sets its quantity, and 0 removes it; `remove` removes it; `voucher` enters a voucher code instead (see below) |
 | `item_variant_id` | The variant's id |
 | `quantity` | A whole number; 1 when left out |
 

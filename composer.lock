@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "79b175357171c0bb57b5a409acd849f0",
+    "content-hash": "3c26190b8850c3bec4c07174b6e93f55",
     "packages": [
         {
             "name": "contenir/contenir-commerce",
-            "version": "v2.0.0-RC3",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/contenir/contenir-commerce.git",
-                "reference": "c291c40e757ebd3ff764fc90a7e72fc084d484f3"
+                "reference": "613ad4b197f88ef2cda1a4eb8417a968062df128"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/c291c40e757ebd3ff764fc90a7e72fc084d484f3",
-                "reference": "c291c40e757ebd3ff764fc90a7e72fc084d484f3",
+                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/613ad4b197f88ef2cda1a4eb8417a968062df128",
+                "reference": "613ad4b197f88ef2cda1a4eb8417a968062df128",
                 "shasum": ""
             },
             "require": {
@@ -25,6 +25,7 @@
                 "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
                 "psr/clock": "^1.0",
                 "psr/container": "^1.1 || ^2.0",
+                "psr/event-dispatcher": "^1.0",
                 "stripe/stripe-php": "^22.0"
             },
             "replace": {
@@ -37,6 +38,7 @@
                 "php-db/phpdb-sqlite": "^0.2.0 || 0.3.x-dev",
                 "phpunit/phpunit": "^11.5.50"
             },
+            "default-branch": true,
             "type": "library",
             "extra": {
                 "laminas": {
@@ -70,7 +72,7 @@
                 "issues": "https://github.com/contenir/contenir-commerce/issues",
                 "source": "https://github.com/contenir/contenir-commerce"
             },
-            "time": "2026-10-09T01:04:35+00:00"
+            "time": "2026-12-07T00:11:19+00:00"
         },
         {
             "name": "contenir/contenir-db-model",
@@ -647,6 +649,56 @@
                 "source": "https://github.com/php-fig/container/tree/1.1.2"
             },
             "time": "2021-11-05T16:50:12+00:00"
+        },
+        {
+            "name": "psr/event-dispatcher",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/event-dispatcher.git",
+                "reference": "dbefd12671e8a14ec7f180cab83036ed26714bb0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/event-dispatcher/zipball/dbefd12671e8a14ec7f180cab83036ed26714bb0",
+                "reference": "dbefd12671e8a14ec7f180cab83036ed26714bb0",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.2.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Psr\\EventDispatcher\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "http://www.php-fig.org/"
+                }
+            ],
+            "description": "Standard interfaces for event handling.",
+            "keywords": [
+                "events",
+                "psr",
+                "psr-14"
+            ],
+            "support": {
+                "issues": "https://github.com/php-fig/event-dispatcher/issues",
+                "source": "https://github.com/php-fig/event-dispatcher/tree/1.0.0"
+            },
+            "time": "2019-01-08T18:20:26+00:00"
         },
         {
             "name": "psr/http-factory",
@@ -5622,6 +5674,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "contenir/contenir-commerce": 20,
         "contenir/contenir-qa-tools": 20,
         "php-db/phpdb-sqlite": 20
     },

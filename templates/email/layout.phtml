@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * The default layout of the order emails, for laminas-view: a whole HTML document around the email's body.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.emails.layout.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var string $content
+ * @var string $subject
+ */
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= $this->escapeHtml($subject) ?></title>
+</head>
+<body style="margin: 0; padding: 24px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222;">
+    <div style="max-width: 600px; margin: 0 auto;">
+        <?= $content ?>
+    </div>
+</body>
+</html>

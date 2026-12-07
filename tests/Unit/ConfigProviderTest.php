@@ -21,7 +21,7 @@ use function realpath;
 final class ConfigProviderTest extends TestCase
 {
     #[Test]
-    public function itRegistersTheCartAndCheckoutServicesAndTheTemplateNamespace(): void
+    public function itRegistersTheCartCheckoutAndEmailServicesAndTheTemplateNamespace(): void
     {
         $provider = new ConfigProvider();
         $config   = $provider();
@@ -32,7 +32,7 @@ final class ConfigProviderTest extends TestCase
                 $provider->getTemplates(),
                 CartHandlerFactory::class,
                 PlaceOrderHandlerFactory::class,
-                14,
+                19,
                 realpath(dirname(__DIR__, levels: 2) . '/templates'),
             ],
             [

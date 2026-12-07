@@ -8,9 +8,9 @@ Contenir shop. contenir-commerce holds the rules (items and variants, money, ord
 plumbing of its own; this package gives a Mezzio site the handlers, session storage and default templates on top of
 it, which the site overrides where it needs its own.
 
-The package is new and has no release yet. It has the cart, and a checkout that charges the card directly through
-contenir-commerce's direct-charge gateway; the hosted-checkout (Stripe) handlers, the payment webhook and the order
-emails are to follow.
+The package is new and has no release yet. It has the cart, a checkout that charges the card directly through
+contenir-commerce's direct-charge gateway, and the order emails; the hosted-checkout (Stripe) handlers and the payment
+webhook are to follow.
 
 ## Requirements
 
@@ -24,6 +24,9 @@ emails are to follow.
 - mezzio-template 2.10 or 3, with a renderer for the default template (laminas-view, through
   mezzio-laminasviewrenderer)
 - A PSR-17 response factory in the container (laminas-diactoros's `ConfigProvider` registers one)
+- [contenir-mail](https://github.com/contenir/contenir-mail) 0.4 for the order emails, with a
+  `Contenir\Mail\Transport\TransportInterface` service (its `ConfigProvider` builds one from `mail.transport`), and a
+  PSR-14 event dispatcher with a listener provider, registered as contenir-commerce's `EventDispatcherInterface`
 - [mezzio-csrf](https://docs.mezzio.dev/mezzio-csrf/) for the checkout's forms; its `ConfigProvider` registers the
   `CsrfGuardFactoryInterface` the handlers use (the session guard when it is left out)
 
@@ -225,6 +228,64 @@ return [
             'payment_session_key' => 'contenir_commerce_payment',  // the attempts to pay
             'countries'           => [],                            // e.g. ['AU' => 'Australia']; any code when empty
         ],
+    ],
+];
+```
+
+## The order emails
+
+`Email\OrderEmailListener` is a PSR-14 listener for contenir-commerce's order events (see its
+[orders](https://github.com/contenir/contenir-commerce/blob/main/docs/orders.md#events) docs). Register it with the
+site's listener provider for `Order\Event\OrderStatusChanged` and `Order\Event\RefundRecorded`; it sends:
+
+| Event | Email | To |
+| --- | --- | --- |
+| `OrderStatusChanged` to `paid` (once per order) | The confirmation, and the shop's notification | The buyer; the `shop` address |
+| `OrderStatusChanged` to `dispatched` | The dispatched email, with the carrier, the tracking number and the carrier's tracking page | The buyer |
+| `RefundRecorded` | The refund email, with the amount and whether it is in full; headed as a cancellation when the order has been cancelled | The buyer |
+
+Refund emails are sent from `RefundRecorded` only, so a refund that also moves the order sends one. Other statuses
+send nothing. `Email\OrderEmails::resend()` sends the buyer the confirmation again, for a "resend" button in the
+order admin.
+
+Each email is sent through contenir-mail's `TransportInterface` from the container, so the transport is the site's
+choice (SMTP, sendmail, a file, or another implementation of the interface), with a plain-text alternative read from
+the HTML, and recorded in contenir-commerce's email log (`email_log`): `sent`, or `failed` with the reason, and the
+`OrderEmail` value as its message class. **An email never throws**: one that cannot be rendered or sent is logged as
+failed, so a buyer whose payment has gone through never sees an error for it, and an email log that cannot be written
+is reported to the container's PSR-3 `LoggerInterface`, when it has one.
+
+### The templates
+
+Each email renders a laminas-view template the package ships, inside `email/layout`, with `layout` set to false so
+that a renderer that wraps pages in the site's layout leaves it alone: `email/order-confirmation`,
+`email/order-notification`, `email/order-dispatched` and `email/order-refunded` (the cancellation too) in the
+`contenir-commerce` namespace. A site overrides them as it overrides the checkout's, to give the emails its own wording,
+branding and tax-invoice details. Each receives `order` (`AbstractOrderEntity`), `lines` (its order lines) and
+`subject`; the dispatched email also `trackingUrl` (or null), and the refund email `amount` (`Money`), `full` and
+`cancelled`. The layout receives `content` and `subject`.
+
+### Configuration
+
+```php
+return [
+    'contenir_commerce_mezzio' => [
+        'emails' => [
+            'from'          => 'orders@example.com',   // required
+            'from_name'     => 'Orders',
+            'shop'          => 'shop@example.com',     // the shop's notification; none is sent when left out
+            'subjects'      => [                        // by OrderEmail value; {orderRef} is the order's reference
+                'order-confirmation' => 'Tax invoice {orderRef}',
+            ],
+            'templates'     => [],                      // by OrderEmail value
+            'layout'        => 'contenir-commerce::email/layout',
+            'tracking_urls' => [                        // by carrier, as staff record it when dispatching
+                'Australia Post' => 'https://auspost.com.au/mypost/track/details/{trackingNumber}',
+            ],
+        ],
+    ],
+    'mail' => [
+        'transport' => ['type' => 'smtp', 'host' => 'smtp.example.com' /* , ... */], // contenir-mail's
     ],
 ];
 ```

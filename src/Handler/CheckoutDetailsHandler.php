@@ -60,7 +60,7 @@ final readonly class CheckoutDetailsHandler implements RequestHandlerInterface
             $details = $this->checkout->details($session, $this->options->countries);
 
             return $this->form(
-                $details?->toForm() ?? [...DetailsForm::fields(null), 'billing_same' => '1'],
+                $details?->toForm() ?? ['billing_same' => '1'],
                 [],
                 null,
                 $guard->generateToken(),

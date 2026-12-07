@@ -117,6 +117,26 @@ final class ReviewHandlerTest extends TestCase
     }
 
     #[Test]
+    public function anExpiredFormIsSaidBeforeAVoucherCodeThatCannotBeUsed(): void
+    {
+        $this->putInCart($this->insertVariant());
+        $this->giveDetails();
+        $this->session->set('contenir_commerce_checkout', [
+            ...((array) $this->session->get('contenir_commerce_checkout')),
+            'voucher' => 'NOPE',
+        ]);
+        $page = (string) $this->handle(ReviewHandler::class, 'POST', ['csrf' => 'forged'])->getBody();
+
+        static::assertSame(
+            [true, false],
+            [
+                str_contains($page, (new Escaper())->escapeHtml(ReviewPage::EXPIRED)),
+                str_contains($page, (new Escaper())->escapeHtml('Sorry, that code is not valid.')),
+            ],
+        );
+    }
+
+    #[Test]
     public function anExportIsShownFreeOfGst(): void
     {
         $this->putInCart($this->insertVariant(price: 9_000));

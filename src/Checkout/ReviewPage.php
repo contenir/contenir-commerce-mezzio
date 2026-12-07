@@ -89,8 +89,8 @@ final readonly class ReviewPage
     public function render(
         ServerRequestInterface $request,
         ReadyCheckout $checkout,
-        ?string $error = null,
-        int $status = 200,
+        ?string $error,
+        int $status,
     ): ResponseInterface {
         $session = RetrieveSession::fromRequest($request);
 

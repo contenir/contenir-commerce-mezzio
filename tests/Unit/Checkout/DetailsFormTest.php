@@ -24,7 +24,7 @@ final class DetailsFormTest extends TestCase
     public static function invalidForms(): array
     {
         return [
-            'nothing given'              => [
+            'nothing given'                  => [
                 ['billing_same' => '1'],
                 [
                     'name'               => 'Please enter your name.',
@@ -34,27 +34,27 @@ final class DetailsFormTest extends TestCase
                     'delivery_country'   => 'Please choose the country.',
                 ],
             ],
-            'blanks only'                => [
+            'blanks only'                    => [
                 [...self::valid(), 'name' => '   '],
                 ['name' => 'Please enter your name.'],
             ],
-            'a field that is no string'  => [
+            'a field that is no string'      => [
                 [...self::valid(), 'delivery_suburb' => ['Exampleton']],
                 ['delivery_suburb' => 'Please enter the suburb or town.'],
             ],
-            'an invalid email address'   => [
+            'an invalid email address'       => [
                 [...self::valid(), 'email' => 'sam at example'],
                 ['email' => 'Please enter a valid email address.'],
             ],
-            'a country of three letters' => [
+            'a country of three letters'     => [
                 [...self::valid(), 'delivery_country' => 'AUS'],
                 ['delivery_country' => 'We cannot deliver to that country.'],
             ],
-            'a country on a longer line' => [
+            'a country on a longer line'     => [
                 [...self::valid(), 'delivery_country' => "AU\nNZ"],
                 ['delivery_country' => 'We cannot deliver to that country.'],
             ],
-            'a billing address left out' => [
+            'a billing address left out'     => [
                 [...self::valid(), 'billing_same' => ''],
                 [
                     'billing_name'      => 'Please enter the name to bill.',
@@ -63,7 +63,18 @@ final class DetailsFormTest extends TestCase
                     'billing_country'   => 'Please choose the billing country.',
                 ],
             ],
-            'an invalid billing country' => [
+            'no name with a billing address' => [
+                [...self::valid(), ...self::billing(), 'name' => ''],
+                ['name' => 'Please enter your name.'],
+            ],
+            'two invalid countries'          => [
+                [...self::valid(), ...self::billing(), 'delivery_country' => 'A1', 'billing_country' => 'B2'],
+                [
+                    'delivery_country' => 'We cannot deliver to that country.',
+                    'billing_country'  => 'We cannot deliver to that country.',
+                ],
+            ],
+            'an invalid billing country'     => [
                 [...self::valid(), ...self::billing(), 'billing_country' => '12'],
                 ['billing_country' => 'We cannot deliver to that country.'],
             ],

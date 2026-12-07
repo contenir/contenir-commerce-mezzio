@@ -145,7 +145,7 @@ final class DetailsForm
     private static function isCountry(string $code, array $countries): bool
     {
         return (
-            1 === preg_match('/^[A-Za-z]{2}$/D', $code)
+            1 === preg_match('/^[A-Za-z]{2}$/', $code)
                 && ([] === $countries || array_key_exists(strtoupper($code), $countries))
         );
     }

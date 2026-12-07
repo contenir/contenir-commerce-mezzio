@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3c26190b8850c3bec4c07174b6e93f55",
+    "content-hash": "1a2b700674e6870264806bf2f4939470",
     "packages": [
         {
             "name": "contenir/contenir-commerce",
@@ -12,12 +12,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/contenir/contenir-commerce.git",
-                "reference": "613ad4b197f88ef2cda1a4eb8417a968062df128"
+                "reference": "28019ba2c3b1a60137533a09f6cfaf6783c3a8bf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/613ad4b197f88ef2cda1a4eb8417a968062df128",
-                "reference": "613ad4b197f88ef2cda1a4eb8417a968062df128",
+                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/28019ba2c3b1a60137533a09f6cfaf6783c3a8bf",
+                "reference": "28019ba2c3b1a60137533a09f6cfaf6783c3a8bf",
                 "shasum": ""
             },
             "require": {
@@ -72,7 +72,7 @@
                 "issues": "https://github.com/contenir/contenir-commerce/issues",
                 "source": "https://github.com/contenir/contenir-commerce"
             },
-            "time": "2026-12-07T00:11:19+00:00"
+            "time": "2026-12-07T01:49:25+00:00"
         },
         {
             "name": "contenir/contenir-db-model",
@@ -344,6 +344,82 @@
                 }
             ],
             "time": "2026-11-09T22:51:17+00:00"
+        },
+        {
+            "name": "mezzio/mezzio-csrf",
+            "version": "1.12.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mezzio/mezzio-csrf.git",
+                "reference": "825b40dc876eb47e3bcab640a20f3ceb5dab566c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mezzio/mezzio-csrf/zipball/825b40dc876eb47e3bcab640a20f3ceb5dab566c",
+                "reference": "825b40dc876eb47e3bcab640a20f3ceb5dab566c",
+                "shasum": ""
+            },
+            "require": {
+                "mezzio/mezzio-session": "^1.0",
+                "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
+                "psr/container": "^1.0 || ^2.0",
+                "psr/http-server-middleware": "^1.0"
+            },
+            "conflict": {
+                "zendframework/zend-expressive-csrf": "*"
+            },
+            "require-dev": {
+                "boundwize/structarmed": "^0.21.8",
+                "laminas/internal-tooling": "^1.0.0",
+                "laminas/laminas-coding-standard": "~3.1.0",
+                "mezzio/mezzio-flash": "^1.10",
+                "phpunit/phpunit": "^11.5.57",
+                "vimeo/psalm": "^6.20.10"
+            },
+            "suggest": {
+                "mezzio/mezzio-flash": "^1.0 To back CSRF tokens using flash messages"
+            },
+            "type": "library",
+            "extra": {
+                "laminas": {
+                    "config-provider": "Mezzio\\Csrf\\ConfigProvider"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Mezzio\\Csrf\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "description": "CSRF token generation and validation for PSR-7 and PSR-15 applications using mezzio-session",
+            "homepage": "https://mezzio.dev",
+            "keywords": [
+                "csrf",
+                "laminas",
+                "mezzio",
+                "psr-15",
+                "psr-7",
+                "security",
+                "session"
+            ],
+            "support": {
+                "chat": "https://laminas.dev/chat",
+                "docs": "https://docs.mezzio.dev/mezzio-csrf/",
+                "forum": "https://discourse.laminas.dev",
+                "issues": "https://github.com/mezzio/mezzio-csrf/issues",
+                "rss": "https://github.com/mezzio/mezzio-csrf/releases.atom",
+                "source": "https://github.com/mezzio/mezzio-csrf"
+            },
+            "funding": [
+                {
+                    "url": "https://crowdfunding.linuxfoundation.org/initiatives/laminas-project",
+                    "type": "custom"
+                }
+            ],
+            "time": "2026-11-09T23:27:20+00:00"
         },
         {
             "name": "mezzio/mezzio-session",

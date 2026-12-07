@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * The default thank-you page, for laminas-view. A content fragment: it renders inside the site's layout.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.checkout.thank_you_template.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Model\Entity\AbstractOrderEntity $order
+ * @var list<Contenir\Commerce\Model\Entity\AbstractOrderItemEntity> $lines
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutOptions $options
+ */
+?>
+<section class="checkout checkout--thank-you">
+    <h1 class="checkout__title">Thank you for your order</h1>
+    <p>
+        Your order number is <strong><?= $this->escapeHtml($order->orderRef) ?></strong>.
+        We have sent a confirmation to <?= $this->escapeHtml((string) $order->customerEmail) ?>.
+    </p>
+    <table class="checkout__lines">
+        <tbody>
+            <?php foreach ($lines as $line): ?>
+                <tr>
+                    <td>
+                        <?= $this->escapeHtml($line->title) ?>
+                        <?php if (null !== $line->variantLabel): ?>
+                            <span class="checkout__label"><?= $this->escapeHtml($line->variantLabel) ?></span>
+                        <?php endif ?>
+                    </td>
+                    <td><?= $line->quantity ?></td>
+                    <td><?= $this->escapeHtml($line->getTotal()->format()) ?></td>
+                </tr>
+            <?php endforeach ?>
+        </tbody>
+        <tfoot>
+            <tr class="checkout__total">
+                <th scope="row" colspan="2">Total</th>
+                <td><?= $this->escapeHtml($order->getTotal()->format()) ?></td>
+            </tr>
+        </tfoot>
+    </table>
+</section>

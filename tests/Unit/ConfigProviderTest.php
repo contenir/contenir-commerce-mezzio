@@ -6,7 +6,9 @@ namespace Contenir\Commerce\Mezzio\Tests\Unit;
 
 use Contenir\Commerce\Mezzio\ConfigProvider;
 use Contenir\Commerce\Mezzio\Factory\CartHandlerFactory;
+use Contenir\Commerce\Mezzio\Factory\PlaceOrderHandlerFactory;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
+use Contenir\Commerce\Mezzio\Handler\PlaceOrderHandler;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +21,7 @@ use function realpath;
 final class ConfigProviderTest extends TestCase
 {
     #[Test]
-    public function itRegistersTheCartServicesAndTheTemplateNamespace(): void
+    public function itRegistersTheCartAndCheckoutServicesAndTheTemplateNamespace(): void
     {
         $provider = new ConfigProvider();
         $config   = $provider();
@@ -29,13 +31,15 @@ final class ConfigProviderTest extends TestCase
                 $provider->getDependencies(),
                 $provider->getTemplates(),
                 CartHandlerFactory::class,
-                4,
+                PlaceOrderHandlerFactory::class,
+                14,
                 realpath(dirname(__DIR__, levels: 2) . '/templates'),
             ],
             [
                 $config['dependencies'],
                 $config['templates'],
                 $config['dependencies']['factories'][CartHandler::class],
+                $config['dependencies']['factories'][PlaceOrderHandler::class],
                 count($config['dependencies']['factories']),
                 realpath($config['templates']['paths']['contenir-commerce'][0]),
             ],

@@ -10,6 +10,7 @@ use Contenir\Commerce\Mezzio\Cart\CartProblem;
 use Contenir\Commerce\Mezzio\Handler\CartResponses;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\RecordingTemplates;
 use Contenir\Commerce\Money\Money;
+use Contenir\Commerce\Money\TaxRate;
 use Contenir\Commerce\Order\OrderTotals;
 use Laminas\Diactoros\ResponseFactory;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,7 +25,7 @@ final class CartResponsesTest extends TestCase
         return new PricedCart(
             Cart::empty(),
             [],
-            new OrderTotals(Money::zero(), Money::zero(), Money::zero(), Money::zero()),
+            new OrderTotals(Money::zero(), Money::zero(), Money::zero(), Money::zero(), TaxRate::gst()),
         );
     }
 
@@ -42,6 +43,7 @@ final class CartResponsesTest extends TestCase
             [
                 400,
                 'text/html; charset=utf-8',
+                'noindex',
                 '<p>the cart</p>',
                 'app::basket',
                 ['cart' => $cart, 'problem' => CartProblem::Invalid],
@@ -49,6 +51,7 @@ final class CartResponsesTest extends TestCase
             [
                 $response->getStatusCode(),
                 $response->getHeaderLine('Content-Type'),
+                $response->getHeaderLine('X-Robots-Tag'),
                 (string) $response->getBody(),
                 $templates->name,
                 $templates->params,

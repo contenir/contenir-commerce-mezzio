@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Contenir\Commerce\Mezzio\Factory;
 
 use Contenir\Commerce\Mezzio\Exception\InvalidServiceException;
+use Mezzio\Csrf\CsrfGuardFactoryInterface;
+use Mezzio\Csrf\SessionCsrfGuardFactory;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
@@ -31,6 +33,20 @@ final class Services
         $config = $container->has('config') ? $container->get('config') : [];
 
         return is_array($config) ? $config : [];
+    }
+
+    /**
+     * The container's CsrfGuardFactoryInterface (mezzio-csrf's ConfigProvider registers one), or mezzio-csrf's
+     * SessionCsrfGuardFactory when it has none.
+     *
+     * @throws ContainerExceptionInterface
+     * @throws InvalidServiceException When the service has another type.
+     */
+    public static function csrf(ContainerInterface $container): CsrfGuardFactoryInterface
+    {
+        return $container->has(CsrfGuardFactoryInterface::class)
+            ? self::get($container, CsrfGuardFactoryInterface::class)
+            : new SessionCsrfGuardFactory();
     }
 
     /**

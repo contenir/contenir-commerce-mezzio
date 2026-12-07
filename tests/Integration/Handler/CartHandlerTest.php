@@ -7,7 +7,7 @@ namespace Contenir\Commerce\Mezzio\Tests\Integration\Handler;
 use Contenir\Commerce\Cart\CartEditor;
 use Contenir\Commerce\Cart\CartPricer;
 use Contenir\Commerce\Cart\PricedCart;
-use Contenir\Commerce\Config\CommerceSettings;
+use Contenir\Commerce\Clock\SystemClock;
 use Contenir\Commerce\Mezzio\Cart\CartProblem;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
@@ -17,7 +17,10 @@ use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\RecordingTemplates;
 use Contenir\Commerce\Mezzio\Tests\Trait\SqliteDatabaseTrait;
 use Contenir\Commerce\Model\Repository\ItemRepository;
 use Contenir\Commerce\Model\Repository\ItemVariantRepository;
+use Contenir\Commerce\Model\Repository\VoucherRepository;
+use Contenir\Commerce\Money\TaxRate;
 use Contenir\Commerce\Order\OrderPricing;
+use Contenir\Commerce\Tax\HomeCountryTaxRule;
 use Contenir\Db\Model\Type\TypeRegistry;
 use Laminas\Diactoros\ResponseFactory;
 use Laminas\Diactoros\ServerRequest;
@@ -222,7 +225,12 @@ final class CartHandlerTest extends TestCase
         return new CartHandler(
             new SessionCart(),
             new CartEditor($items, $variants),
-            new CartPricer($items, $variants, new OrderPricing(new FreeShipping(), new CommerceSettings())),
+            new CartPricer(
+                $items,
+                $variants,
+                new OrderPricing(new FreeShipping(), new HomeCountryTaxRule(TaxRate::gst()), new SystemClock()),
+                new VoucherRepository($this->em, $this->adapter, TypeRegistry::withDefaults()),
+            ),
             new CartResponses($this->templates, new ResponseFactory()),
         );
     }

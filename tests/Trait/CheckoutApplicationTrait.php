@@ -79,8 +79,9 @@ trait CheckoutApplicationTrait
 
     /**
      * @param array<string, mixed> $config
+     * @param array<string, mixed> $services Services the site adds, such as a mail transport.
      */
-    private function container(array $config = []): ServiceManager
+    private function container(array $config = [], array $services = []): ServiceManager
     {
         $provider     = new ConfigProvider();
         $dependencies = array_merge_recursive(
@@ -96,6 +97,7 @@ trait CheckoutApplicationTrait
             TemplateRendererInterface::class    => new LaminasViewTemplates($provider->getTemplates()['paths']),
             DirectChargeGatewayInterface::class => $this->gateway,
             ShippingRateInterface::class        => $this->shipping,
+            ...$services,
         ];
 
         return new ServiceManager($dependencies);

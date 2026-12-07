@@ -11,12 +11,22 @@ use Contenir\Commerce\Mezzio\Checkout\PendingOrders;
 use Contenir\Commerce\Mezzio\Checkout\ReviewPage;
 use Contenir\Commerce\Mezzio\Checkout\SessionCheckout;
 use Contenir\Commerce\Mezzio\Checkout\SessionPayment;
+use Contenir\Commerce\Mezzio\Email\EmailLog;
+use Contenir\Commerce\Mezzio\Email\OrderEmailListener;
+use Contenir\Commerce\Mezzio\Email\OrderEmailOptions;
+use Contenir\Commerce\Mezzio\Email\OrderEmails;
+use Contenir\Commerce\Mezzio\Email\OrderMailer;
 use Contenir\Commerce\Mezzio\Factory\CartHandlerFactory;
 use Contenir\Commerce\Mezzio\Factory\CartOptionsFactory;
 use Contenir\Commerce\Mezzio\Factory\CartResponsesFactory;
 use Contenir\Commerce\Mezzio\Factory\CheckoutDetailsHandlerFactory;
 use Contenir\Commerce\Mezzio\Factory\CheckoutOptionsFactory;
 use Contenir\Commerce\Mezzio\Factory\CheckoutResponsesFactory;
+use Contenir\Commerce\Mezzio\Factory\EmailLogFactory;
+use Contenir\Commerce\Mezzio\Factory\OrderEmailListenerFactory;
+use Contenir\Commerce\Mezzio\Factory\OrderEmailOptionsFactory;
+use Contenir\Commerce\Mezzio\Factory\OrderEmailsFactory;
+use Contenir\Commerce\Mezzio\Factory\OrderMailerFactory;
 use Contenir\Commerce\Mezzio\Factory\PendingOrdersFactory;
 use Contenir\Commerce\Mezzio\Factory\PlaceOrderHandlerFactory;
 use Contenir\Commerce\Mezzio\Factory\ReviewHandlerFactory;
@@ -57,6 +67,11 @@ final class ConfigProvider
                 CheckoutDetailsHandler::class => CheckoutDetailsHandlerFactory::class,
                 CheckoutOptions::class        => CheckoutOptionsFactory::class,
                 CheckoutResponses::class      => CheckoutResponsesFactory::class,
+                EmailLog::class               => EmailLogFactory::class,
+                OrderEmailListener::class     => OrderEmailListenerFactory::class,
+                OrderEmailOptions::class      => OrderEmailOptionsFactory::class,
+                OrderEmails::class            => OrderEmailsFactory::class,
+                OrderMailer::class            => OrderMailerFactory::class,
                 PendingOrders::class          => PendingOrdersFactory::class,
                 PlaceOrderHandler::class      => PlaceOrderHandlerFactory::class,
                 ReviewHandler::class          => ReviewHandlerFactory::class,

@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * The default dispatched email, sent to the buyer once their order has been handed to the carrier, for laminas-view.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.emails.templates.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Model\Entity\AbstractOrderEntity $order
+ * @var list<Contenir\Commerce\Model\Entity\AbstractOrderItemEntity> $lines
+ * @var string $subject
+ * @var string|null $trackingUrl
+ */
+$address = function (Contenir\Commerce\Order\DeliveryAddress|Contenir\Commerce\Order\BillingAddress $address): string {
+    $lines = array_filter([
+        $address->name,
+        $address->addressLine1,
+        $address->addressLine2,
+        trim(implode(' ', array_filter([$address->suburb, $address->state, $address->postcode]))),
+        $address->country,
+    ]);
+
+    return implode('<br>', array_map(fn(string $line): string => $this->escapeHtml($line), $lines));
+};
+$delivery = $order->getDeliveryAddress();
+$billing  = $order->getBillingAddress();
+?>
+<h1 style="font-size: 20px;">Your order is on its way</h1>
+<p>Hello <?= $this->escapeHtml((string) $order->customerName) ?>, your order <strong><?= $this->escapeHtml($order->orderRef) ?></strong> has been dispatched.</p>
+<?php if (null !== $order->carrier || null !== $order->trackingNumber): ?>
+    <p>
+        <?php if (null !== $order->carrier): ?>Sent with <?= $this->escapeHtml($order->carrier) ?>.<?php endif ?>
+        <?php if (null !== $order->trackingNumber): ?>
+            Tracking number:
+            <?php if (null !== $trackingUrl): ?>
+                <a href="<?= $this->escapeHtmlAttr($trackingUrl) ?>"><?= $this->escapeHtml($order->trackingNumber) ?></a>
+            <?php else: ?>
+                <?= $this->escapeHtml($order->trackingNumber) ?>
+            <?php endif ?>
+        <?php endif ?>
+    </p>
+<?php endif ?>
+    <table style="width: 100%; border-collapse: collapse;">
+        <tbody>
+            <?php foreach ($lines as $line): ?>
+                <tr>
+                    <td style="padding: 4px 0;">
+                        <?= $this->escapeHtml($line->title) ?>
+                        <?php if (null !== $line->variantLabel): ?>
+                            (<?= $this->escapeHtml($line->variantLabel) ?>)
+                        <?php endif ?>
+                    </td>
+                    <td style="padding: 4px 0; text-align: right;">× <?= $line->quantity ?></td>
+                </tr>
+            <?php endforeach ?>
+        </tbody>
+    </table>
+<?php if (null !== $delivery): ?>
+    <div style="background: #f2f2f2; padding: 12px; margin-top: 16px;">
+        <strong>Deliver to</strong><br>
+        <?= $address($delivery) ?>
+    </div>
+<?php endif ?>

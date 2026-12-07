@@ -58,7 +58,7 @@ enum OrderEmail: string
     public function defaultTemplate(): string
     {
         return match ($this) {
-            self::Cancelled, self::Refunded => 'contenir-commerce::email/order-refunded',
+            self::Cancelled => 'contenir-commerce::email/order-refunded',
             default => "contenir-commerce::email/{$this->value}",
         };
     }

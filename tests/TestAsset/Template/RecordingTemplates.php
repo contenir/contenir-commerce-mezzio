@@ -21,6 +21,13 @@ final class RecordingTemplates implements TemplateRendererInterface
      */
     public array|object $params = [];
 
+    /**
+     * Every template rendered, as its name and its params, in turn.
+     *
+     * @var list<array{string, array<array-key, mixed>|object}>
+     */
+    public array $rendered = [];
+
     #[Override]
     public function addDefaultParam(string $templateName, string $param, mixed $value): void {}
 
@@ -42,8 +49,9 @@ final class RecordingTemplates implements TemplateRendererInterface
     #[Override]
     public function render(string $name, $params = []): string
     {
-        $this->name   = $name;
-        $this->params = $params;
+        $this->name       = $name;
+        $this->params     = $params;
+        $this->rendered[] = [$name, $params];
 
         return '<p>the cart</p>';
     }

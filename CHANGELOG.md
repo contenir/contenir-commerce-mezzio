@@ -21,5 +21,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   mezzio-csrf on every form, and default templates a site overrides. Settings are read from
   `contenir_commerce_mezzio.checkout`.
 - The cart and the checkout's pages are sent with `X-Robots-Tag: noindex`.
+- The order emails: `Email\OrderEmailListener`, a PSR-14 listener for contenir-commerce's `OrderStatusChanged` and
+  `RefundRecorded`, sends the confirmation and the shop's notification of a paid order, the dispatched email with
+  the carrier's tracking page, and the refund email (or the cancellation), through contenir-mail's
+  `TransportInterface`, and records each in the email log; a failed email is logged, never thrown.
+  `Email\OrderEmails::resend()` sends a confirmation again. Default templates a site overrides; settings are read from
+  `contenir_commerce_mezzio.emails`.
 - Requires contenir/contenir-commerce `2.0.x-dev`, for its cart, direct charges and billing address, until it is
-  tagged, and mezzio/mezzio-csrf.
+  tagged, mezzio/mezzio-csrf, contenir/contenir-mail `^0.4` and psr/log.

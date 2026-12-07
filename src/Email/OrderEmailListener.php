@@ -24,22 +24,21 @@ final readonly class OrderEmailListener
         private OrderEmails $emails,
     ) {}
 
-    public function __invoke(object $event): void
+    private function statusChanged(OrderStatusChanged $event): void
     {
-        if ($event instanceof RefundRecorded) {
-            $this->emails->refunded($event->order, $event->amount, $event->full);
-
-            return;
-        }
-
-        if (! $event instanceof OrderStatusChanged) {
-            return;
-        }
-
         match ($event->to) {
             OrderStatus::Paid       => $this->emails->paid($event->order),
             OrderStatus::Dispatched => $this->emails->dispatched($event->order),
             default                 => null,
+        };
+    }
+
+    public function __invoke(object $event): void
+    {
+        match (true) {
+            $event instanceof RefundRecorded => $this->emails->refunded($event->order, $event->amount, $event->full),
+            $event instanceof OrderStatusChanged => $this->statusChanged($event),
+            default => null,
         };
     }
 }

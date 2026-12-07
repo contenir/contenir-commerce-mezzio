@@ -147,7 +147,7 @@ final class OrderEmailOptionsTest extends TestCase
                 'orders@example.com',
                 'Orders',
                 'shop@example.com',
-                ['order-confirmation' => 'Tax invoice {orderRef}'],
+                ['order-confirmation' => 'Tax invoice {orderRef}', 'order-notification' => 'Order {orderRef}'],
                 ['order-dispatched' => 'app::dispatched'],
                 'app::email-layout',
                 ['Courier' => 'https://track.example.com/{trackingNumber}'],
@@ -155,7 +155,10 @@ final class OrderEmailOptionsTest extends TestCase
             OrderEmailOptions::fromConfig(self::config([
                 'from_name'     => 'Orders',
                 'shop'          => 'shop@example.com',
-                'subjects'      => ['order-confirmation' => 'Tax invoice {orderRef}'],
+                'subjects'      => [
+                    'order-confirmation' => 'Tax invoice {orderRef}',
+                    'order-notification' => 'Order {orderRef}',
+                ],
                 'templates'     => ['order-dispatched' => 'app::dispatched'],
                 'layout'        => 'app::email-layout',
                 'tracking_urls' => ['Courier' => 'https://track.example.com/{trackingNumber}'],

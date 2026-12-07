@@ -12,6 +12,7 @@ use Contenir\Commerce\Mezzio\Email\OrderMailer;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Log\RecordingLogger;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Mail\RecordingTransport;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\FailingTemplates;
+use Contenir\Commerce\Mezzio\Tests\TestAsset\Template\RecordingTemplates;
 use Contenir\Commerce\Mezzio\Tests\Trait\CheckoutApplicationTrait;
 use Contenir\Commerce\Model\Entity\AbstractOrderEntity;
 use Contenir\Commerce\Order\CustomerDetails;
@@ -154,6 +155,39 @@ final class OrderMailerTest extends TestCase
                 $sent,
                 $this->transport->messages[0]->getSubject(),
                 str_contains($this->transport->messages[0]->toString(), 'New order'),
+            ],
+        );
+    }
+
+    #[Test]
+    public function neitherTheBodyNorItsLayoutIsWrappedInTheSitesLayout(): void
+    {
+        $order     = $this->order();
+        $templates = new RecordingTemplates();
+        $mailer    = $this->services([], [TemplateRendererInterface::class => $templates])->get(OrderMailer::class);
+        if (! $mailer instanceof OrderMailer) {
+            static::fail('The container has no mailer');
+        }
+
+        $mailer->send(OrderEmail::Refunded, $order, 'sam@example.com', ['full' => true]);
+
+        static::assertSame(
+            [
+                ['contenir-commerce::email/order-refunded', true, false, 'Refund for your order ORD-2026-0001'],
+                ['contenir-commerce::email/layout', '<p>the cart</p>', false],
+            ],
+            [
+                [
+                    $templates->rendered[0][0],
+                    ((array) $templates->rendered[0][1])['full'] ?? null,
+                    ((array) $templates->rendered[0][1])['layout'] ?? null,
+                    ((array) $templates->rendered[0][1])['subject'] ?? null,
+                ],
+                [
+                    $templates->rendered[1][0],
+                    ((array) $templates->rendered[1][1])['content'] ?? null,
+                    ((array) $templates->rendered[1][1])['layout'] ?? null,
+                ],
             ],
         );
     }

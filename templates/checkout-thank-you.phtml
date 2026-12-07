@@ -14,10 +14,7 @@
 ?>
 <section class="checkout checkout--thank-you">
     <h1 class="checkout__title">Thank you for your order</h1>
-    <p>
-        Your order number is <strong><?= $this->escapeHtml($order->orderRef) ?></strong>.
-        We have sent a confirmation to <?= $this->escapeHtml((string) $order->customerEmail) ?>.
-    </p>
+    <p>Your order number is <strong><?= $this->escapeHtml($order->orderRef) ?></strong>. Please keep it for your records.</p>
     <table class="checkout__lines">
         <tbody>
             <?php foreach ($lines as $line): ?>

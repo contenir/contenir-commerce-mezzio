@@ -79,7 +79,7 @@ trait CheckoutApplicationTrait
 
     /**
      * @param array<string, mixed> $config
-     * @param array<string, mixed> $services Services the site adds, such as a mail transport.
+     * @param array<string, mixed> $services Services the site adds, such as an event dispatcher.
      */
     private function container(array $config = [], array $services = []): ServiceManager
     {
@@ -127,12 +127,14 @@ trait CheckoutApplicationTrait
      * @param class-string<RequestHandlerInterface> $handler
      * @param array<string, string>                 $body
      * @param array<string, mixed>                  $config
+     * @param array<string, mixed>                  $services
      */
     private function handle(
         string $handler,
         string $method = 'GET',
         array $body = [],
         array $config = [],
+        array $services = [],
     ): ResponseInterface {
         $request = (new ServerRequest(
             method: $method,
@@ -140,7 +142,7 @@ trait CheckoutApplicationTrait
         ))->withParsedBody($body)
             ->withAttribute(SessionMiddleware::SESSION_ATTRIBUTE, $this->session)
             ->withAttribute(SessionInterface::class, $this->session);
-        $service = $this->container($config)->get($handler);
+        $service = $this->container($config, $services)->get($handler);
 
         return $service instanceof RequestHandlerInterface
             ? $service->handle($request)

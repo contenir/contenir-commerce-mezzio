@@ -170,7 +170,7 @@ order through contenir-commerce's `CartCheckout` and charges it through `DirectC
 | A mistyped card | The review again (422) naming the field; nothing is created |
 | Declined | The pending order is deleted (`Checkout\PendingOrders`), and the review shows the reason (422) with a new attempt |
 | An item sold meanwhile | The pending order is deleted, the item taken out of the cart, and the problem page says the card was not charged (409) |
-| No answer from the provider | The order is kept, pending, for staff to check with the provider; the problem page asks the buyer to get in touch with its reference (502) |
+| No answer from the provider, or any other failure once the card may have been charged (the order not saved after the provider approved it, a listener that threw) | The order is kept for staff to check with the provider; the problem page asks the buyer to get in touch with its reference (502). The attempt ends, so the same form is never charged again |
 
 The site registers its gateway under contenir-commerce's `DirectChargeGatewayInterface`.
 

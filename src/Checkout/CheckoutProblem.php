@@ -23,8 +23,8 @@ enum CheckoutProblem: string
     case Unavailable = 'unavailable';
 
     /**
-     * The payment provider did not answer, so whether the card was charged is not known. The order is kept,
-     * pending, for staff to check with the provider.
+     * The payment provider did not answer, or the order could not be completed once the card may have been charged,
+     * so whether the buyer has paid is not known. The order is kept for staff to check with the provider.
      */
     case Unconfirmed = 'unconfirmed';
 

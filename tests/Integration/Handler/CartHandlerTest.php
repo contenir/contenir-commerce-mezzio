@@ -8,8 +8,10 @@ use Contenir\Commerce\Cart\CartEditor;
 use Contenir\Commerce\Cart\CartPricer;
 use Contenir\Commerce\Cart\PricedCart;
 use Contenir\Commerce\Clock\SystemClock;
+use Contenir\Commerce\Discount\VoucherProblem;
 use Contenir\Commerce\Mezzio\Cart\CartProblem;
 use Contenir\Commerce\Mezzio\Cart\SessionCart;
+use Contenir\Commerce\Mezzio\Checkout\SessionCheckout;
 use Contenir\Commerce\Mezzio\Handler\CartHandler;
 use Contenir\Commerce\Mezzio\Handler\CartResponses;
 use Contenir\Commerce\Mezzio\Tests\TestAsset\Shipping\FreeShipping;
@@ -37,7 +39,7 @@ use Psr\Http\Message\ServerRequestInterface;
 /**
  * The handler with contenir-commerce's cart editor and pricer over its repositories on in-memory SQLite, and
  * mezzio-session's session. Variant 1 costs $90.00 with 10 in stock, variant 2 $45.00 with 5, and variant 3 is of an
- * unlisted item; the session holds two of variant 1.
+ * unlisted item; the session holds two of variant 1. Voucher SAVE10 takes $10.00 off.
  */
 #[Group('integration')]
 #[Group('handler')]
@@ -65,6 +67,20 @@ final class CartHandlerTest extends TestCase
                 [['variant' => 1, 'quantity' => 4]],
             ],
             'removing a line'  => [['action' => 'remove', 'item_variant_id' => '1'], []],
+        ];
+    }
+
+    /**
+     * @return array<string, array{mixed, string|null}>
+     */
+    public static function enteredVoucherCodes(): array
+    {
+        return [
+            'a code'                 => ['SAVE10', 'SAVE10'],
+            'a code with spaces'     => [' save10 ', 'save10'],
+            'an empty code'          => ['', null],
+            'a code of spaces'       => ['  ', null],
+            'a code that is no text' => [['SAVE10'], null],
         ];
     }
 
@@ -143,6 +159,63 @@ final class CartHandlerTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('enteredVoucherCodes')]
+    public function aVoucherCodeIsKeptWithTheCheckoutAndTheBuyerSentBackToTheCart(mixed $code, ?string $kept): void
+    {
+        $this->session->set('contenir_commerce_checkout', ['voucher' => 'EARLIER']);
+        $response = $this->handler()->handle(
+            $this->request('POST', ['action' => 'voucher', 'voucher_code' => $code, 'item_variant_id' => '2'])->withUri(
+                (new ServerRequest())->getUri()
+                    ->withPath('/shop/cart')
+                    ->withQuery('from=print'),
+            ),
+        );
+
+        static::assertSame(
+            [303, '/shop/cart', ['voucher' => $kept], [['variant' => 1, 'quantity' => 2]], null],
+            [
+                $response->getStatusCode(),
+                $response->getHeaderLine('Location'),
+                $this->session->get('contenir_commerce_checkout'),
+                $this->session->get('contenir_commerce_cart'),
+                $this->templates->name,
+            ],
+        );
+    }
+
+    #[Test]
+    public function aVoucherCodeIsOnlyEnteredByAPost(): void
+    {
+        $response = $this->handler()->handle($this->request('GET', [
+            'action'       => 'voucher',
+            'voucher_code' => 'SAVE10',
+        ]));
+
+        static::assertSame([200, false], [$response->getStatusCode(), $this->session->hasChanged()]);
+    }
+
+    #[Test]
+    public function aVoucherCodeThatCannotBeUsedIsForgottenAndTheCartSaysWhy(): void
+    {
+        $this->session = new Session([
+            'contenir_commerce_cart'     => [['variant' => 1, 'quantity' => 2]],
+            'contenir_commerce_checkout' => ['voucher' => 'NOPE'],
+        ]);
+        $response = $this->handler()->handle($this->request('GET'));
+        $cart     = $this->renderedCart();
+
+        static::assertSame(
+            [200, VoucherProblem::Unknown, 0, ['voucher' => null]],
+            [
+                $response->getStatusCode(),
+                $cart->voucherProblem,
+                $cart->totals->discount->amount,
+                $this->session->get('contenir_commerce_checkout'),
+            ],
+        );
+    }
+
+    #[Test]
     public function itFindsTheSessionUnderTheMiddlewaresOtherAttribute(): void
     {
         $request = (new ServerRequest(method: 'GET'))->withAttribute(
@@ -196,6 +269,28 @@ final class CartHandlerTest extends TestCase
         static::assertSame([['variant' => 1, 'quantity' => 2]], $this->session->get('contenir_commerce_cart'));
     }
 
+    #[Test]
+    public function theCartIsShownWithTheVouchersDiscount(): void
+    {
+        $this->session = new Session([
+            'contenir_commerce_cart'     => [['variant' => 1, 'quantity' => 2]],
+            'contenir_commerce_checkout' => ['voucher' => 'save10'],
+        ]);
+        $this->handler()->handle($this->request('GET'));
+        $cart = $this->renderedCart();
+
+        static::assertSame(
+            ['SAVE10', 1_000, 17_000, null, false],
+            [
+                $cart->totals->voucher?->code,
+                $cart->totals->discount->amount,
+                $cart->totals->total->amount,
+                $cart->voucherProblem,
+                $this->session->hasChanged(),
+            ],
+        );
+    }
+
     protected function setUp(): void
     {
         $this->setUpDatabase();
@@ -213,6 +308,9 @@ final class CartHandlerTest extends TestCase
             title: 'Withdrawn',
             status: 'unlisted',
         );
+        $this->pdo->exec(
+            "INSERT INTO commerce_voucher (code, discount_type, discount_value) VALUES ('SAVE10', 'amount', 1000)",
+        );
         $this->templates = new RecordingTemplates();
         $this->session   = new Session(['contenir_commerce_cart' => [['variant' => 1, 'quantity' => 2]]]);
     }
@@ -224,6 +322,7 @@ final class CartHandlerTest extends TestCase
 
         return new CartHandler(
             new SessionCart(),
+            new SessionCheckout(),
             new CartEditor($items, $variants),
             new CartPricer(
                 $items,
@@ -248,7 +347,7 @@ final class CartHandlerTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $body
+     * @param array<string, mixed> $body
      */
     private function request(string $method, array $body = []): ServerRequestInterface
     {

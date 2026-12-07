@@ -21,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   mezzio-csrf on every form, and default templates a site overrides. Settings are read from
   `contenir_commerce_mezzio.checkout`.
 - The cart and the checkout's pages are sent with `X-Robots-Tag: noindex`.
+- A voucher code is entered, and taken off, on the cart page: `CartHandler` keeps it with the checkout, so the review
+  step prices the order with it, and shows the cart priced with it; a code that cannot be used is forgotten, and the
+  cart says why with contenir-commerce's `VoucherProblem`.
 - The order emails: `Email\OrderEmailListener`, a PSR-14 listener for contenir-commerce's `OrderStatusChanged` and
   `RefundRecorded`, sends the confirmation and the shop's notification of a paid order, the dispatched email with
   the carrier's tracking page, and the refund email (or the cancellation), through contenir-mail's

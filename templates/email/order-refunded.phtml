@@ -1,0 +1,24 @@
+<?php
+
+/**
+ * The default refund email, sent to the buyer once a refund has been recorded, and headed as a cancellation when cancelling the order refunded it, for laminas-view.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.emails.templates.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Model\Entity\AbstractOrderEntity $order
+ * @var list<Contenir\Commerce\Model\Entity\AbstractOrderItemEntity> $lines
+ * @var string $subject
+ * @var Contenir\Commerce\Money\Money $amount
+ * @var bool $full
+ * @var bool $cancelled
+ */
+?>
+<h1 style="font-size: 20px;"><?= $cancelled ? 'Your order has been cancelled and refunded' : 'Your refund' ?></h1>
+<p>Hello <?= $this->escapeHtml((string) $order->customerName) ?>,</p>
+<p>
+    We have refunded <strong><?= $this->escapeHtml($amount->format()) ?></strong>
+    <?= $full ? 'in full' : 'in part' ?> for your order <strong><?= $this->escapeHtml($order->orderRef) ?></strong>.
+    It can take a few business days to appear on your card.
+</p>

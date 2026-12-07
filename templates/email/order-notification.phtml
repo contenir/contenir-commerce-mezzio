@@ -1,0 +1,88 @@
+<?php
+
+/**
+ * The default shop notification, sent to the shop once a buyer's payment has completed, for laminas-view.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.emails.templates.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Model\Entity\AbstractOrderEntity $order
+ * @var list<Contenir\Commerce\Model\Entity\AbstractOrderItemEntity> $lines
+ * @var string $subject
+ */
+$address = function (Contenir\Commerce\Order\DeliveryAddress|Contenir\Commerce\Order\BillingAddress $address): string {
+    $lines = array_filter([
+        $address->name,
+        $address->addressLine1,
+        $address->addressLine2,
+        trim(implode(' ', array_filter([$address->suburb, $address->state, $address->postcode]))),
+        $address->country,
+    ]);
+
+    return implode('<br>', array_map(fn(string $line): string => $this->escapeHtml($line), $lines));
+};
+$delivery = $order->getDeliveryAddress();
+$billing  = $order->getBillingAddress();
+?>
+<h1 style="font-size: 20px;">New order</h1>
+<p>
+    <?= $this->escapeHtml((string) $order->customerName) ?>
+    (<?= $this->escapeHtml((string) $order->customerEmail) ?><?= null === $order->customerPhone ? '' : ', ' . $this->escapeHtml($order->customerPhone) ?>)
+    has paid for an order.
+</p>
+<p>Order <strong><?= $this->escapeHtml($order->orderRef) ?></strong><?php if (null !== $order->paidAt): ?>, paid <?= $this->escapeHtml($order->paidAt->format('j F Y')) ?><?php endif ?>.</p>
+    <table style="width: 100%; border-collapse: collapse;">
+        <tbody>
+            <?php foreach ($lines as $line): ?>
+                <tr>
+                    <td style="padding: 4px 0;">
+                        <?= $this->escapeHtml($line->title) ?>
+                        <?php if (null !== $line->variantLabel): ?>
+                            (<?= $this->escapeHtml($line->variantLabel) ?>)
+                        <?php endif ?>
+                    </td>
+                    <td style="padding: 4px 0; text-align: right;">× <?= $line->quantity ?></td>
+                    <td style="padding: 4px 0; text-align: right;"><?= $this->escapeHtml($line->getTotal()->format()) ?></td>
+                </tr>
+            <?php endforeach ?>
+        </tbody>
+        <tfoot>
+            <?php if (! $order->getDiscount()->isZero()): ?>
+                <tr>
+                    <th scope="row" colspan="2" style="text-align: left;">Discount<?= null === $order->voucherCode ? '' : ' (' . $this->escapeHtml($order->voucherCode) . ')' ?></th>
+                    <td style="text-align: right;">-<?= $this->escapeHtml($order->getDiscount()->format()) ?></td>
+                </tr>
+            <?php endif ?>
+            <tr>
+                <th scope="row" colspan="2" style="text-align: left;">Shipping</th>
+                <td style="text-align: right;"><?= $order->getShippingCharge()->isZero() ? 'Free' : $this->escapeHtml($order->getShippingCharge()->format()) ?></td>
+            </tr>
+            <tr>
+                <th scope="row" colspan="2" style="text-align: left;"><?= $order->getTaxRate()->isNone() ? 'GST-free export' : 'Includes GST' ?></th>
+                <td style="text-align: right;"><?= $this->escapeHtml($order->getGstAmount()->format()) ?></td>
+            </tr>
+            <tr>
+                <th scope="row" colspan="2" style="text-align: left;">Total</th>
+                <td style="text-align: right;"><strong><?= $this->escapeHtml($order->getTotal()->format()) ?></strong></td>
+            </tr>
+        </tfoot>
+    </table>
+<?php if (null !== $order->directChargeId): ?>
+    <p>Paid by card. Transaction reference: <?= $this->escapeHtml($order->directChargeId) ?>.</p>
+<?php endif ?>
+<?php if (null !== $delivery): ?>
+    <div style="background: #f2f2f2; padding: 12px; margin-top: 16px;">
+        <strong>Deliver to</strong><br>
+        <?= $address($delivery) ?>
+    </div>
+<?php endif ?>
+<?php if (null !== $billing): ?>
+    <div style="background: #f2f2f2; padding: 12px; margin-top: 16px;">
+        <strong>Bill to</strong><br>
+        <?= $address($billing) ?>
+    </div>
+<?php endif ?>
+<?php if (null !== $order->customerNotes): ?>
+    <p><strong>Notes:</strong> <?= $this->escapeHtml($order->customerNotes) ?></p>
+<?php endif ?>

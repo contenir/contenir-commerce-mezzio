@@ -13,7 +13,8 @@ use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
 /**
- * The cart page's responses: the page itself, rendered with the cart template, and the redirect after a change.
+ * The cart page's responses: the page itself, rendered with the cart template, which search engines are told not to
+ * index, and the redirect after a change.
  *
  * @api
  */
@@ -38,7 +39,8 @@ final readonly class CartResponses
     {
         $response = $this->responses
             ->createResponse($problem?->status() ?? 200)
-            ->withHeader('Content-Type', 'text/html; charset=utf-8');
+            ->withHeader('Content-Type', 'text/html; charset=utf-8')
+            ->withHeader('X-Robots-Tag', 'noindex');
         $response->getBody()->write($this->templates->render($this->template, [
             'cart'    => $cart,
             'problem' => $problem,

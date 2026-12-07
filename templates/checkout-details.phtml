@@ -1,0 +1,103 @@
+<?php
+
+/**
+ * The default details step, for laminas-view. A content fragment: it renders inside the site's layout.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.checkout.details_template. The form posts back to the details step;
+ * its fields are DetailsForm's.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var array<string, string> $values
+ * @var array<string, string> $errors
+ * @var string|null $error
+ * @var array<string, string> $countries
+ * @var string $csrf
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutOptions $options
+ */
+
+$field = function (string $name, string $label, bool $required = false, string $type = 'text') use ($values, $errors): string {
+    $error = $errors[$name] ?? null;
+
+    return sprintf(
+        '<div class="checkout__field%s"><label for="%s">%s</label><input type="%s" id="%2$s" name="%2$s" value="%s"%s%s>%s</div>',
+        null === $error ? '' : ' checkout__field--invalid',
+        $this->escapeHtmlAttr($name),
+        $this->escapeHtml($label),
+        $this->escapeHtmlAttr($type),
+        $this->escapeHtmlAttr($values[$name] ?? ''),
+        $required ? ' required' : '',
+        null === $error ? '' : sprintf(' aria-describedby="%s-error"', $this->escapeHtmlAttr($name)),
+        null === $error ? '' : sprintf('<p class="checkout__error" id="%s-error">%s</p>', $this->escapeHtmlAttr($name), $this->escapeHtml($error)),
+    );
+};
+$country = function (string $name, string $label) use ($values, $errors, $countries, $field): string {
+    if ([] === $countries) {
+        return $field($name, $label, true);
+    }
+
+    $error   = $errors[$name] ?? null;
+    $options = '<option value="">Choose…</option>';
+    foreach ($countries as $code => $countryName) {
+        $options .= sprintf(
+            '<option value="%s"%s>%s</option>',
+            $this->escapeHtmlAttr($code),
+            ($values[$name] ?? '') === $code ? ' selected' : '',
+            $this->escapeHtml($countryName),
+        );
+    }
+
+    return sprintf(
+        '<div class="checkout__field%s"><label for="%s">%s</label><select id="%2$s" name="%2$s" required>%s</select>%s</div>',
+        null === $error ? '' : ' checkout__field--invalid',
+        $this->escapeHtmlAttr($name),
+        $this->escapeHtml($label),
+        $options,
+        null === $error ? '' : sprintf('<p class="checkout__error">%s</p>', $this->escapeHtml($error)),
+    );
+};
+$address = function (string $prefix) use ($field, $country): string {
+    return $field("{$prefix}_name", 'Name')
+        . $field("{$prefix}_address_1", 'Address', true)
+        . $field("{$prefix}_address_2", 'Address line 2')
+        . $field("{$prefix}_suburb", 'Suburb or town', true)
+        . $field("{$prefix}_state", 'State')
+        . $field("{$prefix}_postcode", 'Postcode')
+        . $country("{$prefix}_country", 'Country');
+};
+?>
+<section class="checkout checkout--details">
+    <h1 class="checkout__title">Checkout</h1>
+    <?php if (null !== $error): ?>
+        <p class="checkout__problem" role="alert"><?= $this->escapeHtml($error) ?></p>
+    <?php endif ?>
+    <form method="post" action="<?= $this->escapeHtmlAttr($options->detailsPath) ?>" class="checkout__form" novalidate>
+        <input type="hidden" name="csrf" value="<?= $this->escapeHtmlAttr($csrf) ?>">
+        <fieldset class="checkout__contact">
+            <legend>Contact information</legend>
+            <?= $field('name', 'Your name', true) ?>
+            <?= $field('email', 'Email', true, 'email') ?>
+            <?= $field('phone', 'Phone', false, 'tel') ?>
+        </fieldset>
+        <fieldset class="checkout__delivery">
+            <legend>Delivery address</legend>
+            <?= $address('delivery') ?>
+        </fieldset>
+        <fieldset class="checkout__billing">
+            <legend>Billing address</legend>
+            <label class="checkout__same">
+                <input type="checkbox" name="billing_same" value="1"<?= '1' === ($values['billing_same'] ?? '') ? ' checked' : '' ?>>
+                Same as the delivery address
+            </label>
+            <?= $address('billing') ?>
+        </fieldset>
+        <div class="checkout__field">
+            <label for="notes">Notes about your order</label>
+            <textarea id="notes" name="notes"><?= $this->escapeHtml($values['notes'] ?? '') ?></textarea>
+        </div>
+        <p class="checkout__actions">
+            <a href="<?= $this->escapeHtmlAttr($options->cartPath) ?>">Back to cart</a>
+            <button type="submit">Review order</button>
+        </p>
+    </form>
+</section>

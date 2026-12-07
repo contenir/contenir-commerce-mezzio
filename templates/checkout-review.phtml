@@ -1,0 +1,147 @@
+<?php
+
+/**
+ * The default review step, for laminas-view. A content fragment: it renders inside the site's layout.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.checkout.review_template. The voucher form posts to the review step;
+ * the payment form posts to the pay path, with the card fields CardForm reads. The card fields are never filled in
+ * again: the page is rendered without them.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Cart\PricedCart $cart
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutDetails $details
+ * @var string|null $voucherCode
+ * @var string|null $error
+ * @var string $csrf
+ * @var string $attempt
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutOptions $options
+ */
+
+$totals  = $cart->totals;
+$address = function (Contenir\Commerce\Order\DeliveryAddress|Contenir\Commerce\Order\BillingAddress $address): string {
+    $lines = array_filter([
+        $address->name,
+        $address->addressLine1,
+        $address->addressLine2,
+        trim(implode(' ', array_filter([$address->suburb, $address->state, $address->postcode]))),
+        $address->country,
+    ]);
+
+    return implode('<br>', array_map(fn(string $line): string => $this->escapeHtml($line), $lines));
+};
+?>
+<section class="checkout checkout--review">
+    <h1 class="checkout__title">Review your order</h1>
+    <?php if (null !== $error): ?>
+        <p class="checkout__problem" role="alert"><?= $this->escapeHtml($error) ?></p>
+    <?php endif ?>
+    <table class="checkout__lines">
+        <thead>
+            <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Price</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($cart->lines as $line): ?>
+                <tr>
+                    <td>
+                        <?= $this->escapeHtml($line->getTitle()) ?>
+                        <?php if (null !== $line->getLabel()): ?>
+                            <span class="checkout__label"><?= $this->escapeHtml($line->getLabel()) ?></span>
+                        <?php endif ?>
+                    </td>
+                    <td><?= $this->escapeHtml($line->getUnitPrice()->format()) ?></td>
+                    <td><?= $line->quantity ?></td>
+                    <td><?= $this->escapeHtml($line->total->format()) ?></td>
+                </tr>
+            <?php endforeach ?>
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="3">Subtotal</th>
+                <td><?= $this->escapeHtml($totals->items->format()) ?></td>
+            </tr>
+            <?php if (! $totals->discount->isZero()): ?>
+                <tr class="checkout__discount">
+                    <th scope="row" colspan="3">Discount (<?= $this->escapeHtml((string) $voucherCode) ?>)</th>
+                    <td>-<?= $this->escapeHtml($totals->discount->format()) ?></td>
+                </tr>
+            <?php endif ?>
+            <tr>
+                <th scope="row" colspan="3">Shipping</th>
+                <td><?= $totals->shipping->isZero() ? 'Free' : $this->escapeHtml($totals->shipping->format()) ?></td>
+            </tr>
+            <tr class="checkout__tax">
+                <th scope="row" colspan="3"><?= $totals->taxRate->isNone() ? 'GST-free export' : 'Includes GST' ?></th>
+                <td><?= $this->escapeHtml($totals->tax->format()) ?></td>
+            </tr>
+            <tr class="checkout__total">
+                <th scope="row" colspan="3">Total</th>
+                <td><?= $this->escapeHtml($totals->total->format()) ?></td>
+            </tr>
+        </tfoot>
+    </table>
+    <form method="post" action="<?= $this->escapeHtmlAttr($options->reviewPath) ?>" class="checkout__voucher">
+        <input type="hidden" name="csrf" value="<?= $this->escapeHtmlAttr($csrf) ?>">
+        <label for="voucher_code">Voucher code</label>
+        <input type="text" id="voucher_code" name="voucher_code" value="<?= $this->escapeHtmlAttr((string) $voucherCode) ?>">
+        <button type="submit">Apply</button>
+    </form>
+    <div class="checkout__details">
+        <div>
+            <h2>Your details</h2>
+            <p>
+                <?= $this->escapeHtml($details->name) ?><br>
+                <?= $this->escapeHtml($details->email) ?>
+                <?php if (null !== $details->phone): ?><br><?= $this->escapeHtml($details->phone) ?><?php endif ?>
+            </p>
+        </div>
+        <div>
+            <h2>Delivery</h2>
+            <p><?= $address($details->delivery) ?></p>
+        </div>
+        <div>
+            <h2>Billing</h2>
+            <p><?= null === $details->billing ? 'Same as the delivery address' : $address($details->billing) ?></p>
+        </div>
+        <p><a href="<?= $this->escapeHtmlAttr($options->detailsPath) ?>">Change details</a></p>
+    </div>
+    <form method="post" action="<?= $this->escapeHtmlAttr($options->payPath) ?>" class="checkout__payment" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= $this->escapeHtmlAttr($csrf) ?>">
+        <input type="hidden" name="attempt" value="<?= $this->escapeHtmlAttr($attempt) ?>">
+        <fieldset>
+            <legend>Card details</legend>
+            <div class="checkout__field">
+                <label for="card_name">Name on card</label>
+                <input type="text" id="card_name" name="card_name" autocomplete="cc-name" required>
+            </div>
+            <div class="checkout__field">
+                <label for="card_number">Card number</label>
+                <input type="text" id="card_number" name="card_number" inputmode="numeric" autocomplete="cc-number" required>
+            </div>
+            <div class="checkout__field">
+                <label for="card_expiry_month">Expiry month</label>
+                <input type="text" id="card_expiry_month" name="card_expiry_month" inputmode="numeric" autocomplete="cc-exp-month" maxlength="2" required>
+            </div>
+            <div class="checkout__field">
+                <label for="card_expiry_year">Expiry year</label>
+                <input type="text" id="card_expiry_year" name="card_expiry_year" inputmode="numeric" autocomplete="cc-exp-year" maxlength="4" required>
+            </div>
+            <div class="checkout__field">
+                <label for="card_cvn">Security code</label>
+                <input type="text" id="card_cvn" name="card_cvn" inputmode="numeric" autocomplete="cc-csc" maxlength="4" required>
+            </div>
+        </fieldset>
+        <label class="checkout__newsletter">
+            <input type="checkbox" name="newsletter" value="1">
+            Send me news by email
+        </label>
+        <p class="checkout__actions">
+            <button type="submit">Place order</button>
+        </p>
+    </form>
+</section>

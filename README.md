@@ -8,8 +8,9 @@ Contenir shop. contenir-commerce holds the rules (items and variants, money, ord
 plumbing of its own; this package gives a Mezzio site the handlers, session storage and default templates on top of
 it, which the site overrides where it needs its own.
 
-The package is new and has no release yet. It has the cart so far; the checkout, thank-you and payment webhook
-handlers and the order emails are to follow.
+The package is new and has no release yet. It has the cart, and a checkout that charges the card directly through
+contenir-commerce's direct-charge gateway; the hosted-checkout (Stripe) handlers, the payment webhook and the order
+emails are to follow.
 
 ## Requirements
 
@@ -23,6 +24,8 @@ handlers and the order emails are to follow.
 - mezzio-template 2.10 or 3, with a renderer for the default template (laminas-view, through
   mezzio-laminasviewrenderer)
 - A PSR-17 response factory in the container (laminas-diactoros's `ConfigProvider` registers one)
+- [mezzio-csrf](https://docs.mezzio.dev/mezzio-csrf/) for the checkout's forms; its `ConfigProvider` registers the
+  `CsrfGuardFactoryInterface` the handlers use (the session guard when it is left out)
 
 ## Install
 
@@ -88,12 +91,6 @@ return [
 The forms in the default template carry no CSRF token. A site whose session cookie is not `SameSite=Lax` or stricter
 should add one in its own template and check it in a middleware before the handler.
 
-### Checking out
-
-Read the cart with `SessionCart` and create its pending order with contenir-commerce's `CartCheckout`, which records
-the totals `CartPricer` shows; price it for a delivery address with `CartPricer::price($cart, $address)`. The checkout
-handlers are to follow in this package.
-
 ### Configuration
 
 Nothing is needed. To change the defaults:
@@ -108,6 +105,126 @@ return [
     ],
     'contenir_commerce' => [
         'cart_max_quantity' => 99,                      // contenir-commerce's: the most units of one variant a line may hold
+    ],
+];
+```
+
+## The checkout
+
+The checkout takes the buyer from the cart to a paid order in three steps, then thanks them:
+
+| Step | Handler | Methods | Default path |
+| --- | --- | --- | --- |
+| Details: contact details, delivery address, billing address | `Handler\CheckoutDetailsHandler` | GET, POST | `/checkout` |
+| Review: the order priced for the address, a voucher code, and the payment form | `Handler\ReviewHandler` | GET, POST | `/checkout/review` |
+| Payment: places the order and charges the card | `Handler\PlaceOrderHandler` | POST | `/checkout/pay` |
+| Thank-you: the order just paid for | `Handler\ThankYouHandler` | GET | `/checkout/thank-you` |
+
+Route each behind the session middleware. The paths are the ones the handlers redirect between; a site that routes
+them elsewhere sets them in the config (below).
+
+```php
+$app->route('/checkout', [SessionMiddleware::class, CheckoutDetailsHandler::class], ['GET', 'POST'], 'checkout');
+$app->route('/checkout/review', [SessionMiddleware::class, ReviewHandler::class], ['GET', 'POST'], 'checkout.review');
+$app->post('/checkout/pay', [SessionMiddleware::class, PlaceOrderHandler::class], 'checkout.pay');
+$app->get('/checkout/thank-you', [SessionMiddleware::class, ThankYouHandler::class], 'checkout.thank-you');
+```
+
+Every checkout page, and the cart, is sent with `X-Robots-Tag: noindex`; the checkout's pages also with
+`Cache-Control: no-store`.
+
+### Details
+
+`Checkout\DetailsForm` reads the details form: `name`, `email`, `phone`, `notes`; the delivery address as
+`delivery_name` (the buyer's name when blank), `delivery_address_1`, `delivery_address_2`, `delivery_suburb`,
+`delivery_state`, `delivery_postcode` and `delivery_country` (a two-letter code); `billing_same` (`1` when the
+delivery address is billed), and the same seven `billing_` fields. Valid details are kept in the session as
+`Checkout\CheckoutDetails` and become contenir-commerce's `CustomerDetails` (with its `BillingAddress`) and
+`DeliveryAddress` when the order is placed. A buyer with an empty cart is sent to the cart.
+
+### Review
+
+`Checkout\ReviewPage` prices the cart with contenir-commerce's `CartPricer` for the delivery address and the voucher
+code: its shipping charge (from the configured `ShippingRateInterface`), the voucher's discount, and the tax at the
+rate the tax rule chooses for the address (none for an export, under the standard rule). It sends the buyer back to
+the cart when it is empty or a line can no longer be bought, to the details step when they have given none, and to the
+problem page (`Checkout\CheckoutProblem::Unshippable`) when an item cannot be shipped to the delivery country. A
+POST to the review enters the `voucher_code` it carries (an empty one takes it off); a code that cannot be used is
+dropped and the review says why.
+
+### Payment
+
+The review's payment form posts the card to `PlaceOrderHandler`: `card_name`, `card_number`, `card_expiry_month`,
+`card_expiry_year` (four digits) and `card_cvn`, with `newsletter` (`1` when the buyer asks for news; recorded on
+the order as `newsletterOptIn`), `csrf` and `attempt`. The handler checks the checkout again, creates the pending
+order through contenir-commerce's `CartCheckout` and charges it through `DirectChargeService::chargeOrder()`:
+
+| Outcome | Result |
+| --- | --- |
+| Paid | The cart and the details are cleared, and the buyer goes to the thank-you page |
+| The same form submitted again | The thank-you page; nothing is charged again |
+| A form from an older review, or an expired CSRF token | The review again (400); nothing is created or charged |
+| A mistyped card | The review again (422) naming the field; nothing is created |
+| Declined | The pending order is deleted (`Checkout\PendingOrders`), and the review shows the reason (422) with a new attempt |
+| An item sold meanwhile | The pending order is deleted, the item taken out of the cart, and the problem page says the card was not charged (409) |
+| No answer from the provider, or any other failure once the card may have been charged (the order not saved after the provider approved it, a listener that threw) | The order is kept for staff to check with the provider; the problem page asks the buyer to get in touch with its reference (502). The attempt ends, so the same form is never charged again |
+
+The site registers its gateway under contenir-commerce's `DirectChargeGatewayInterface`.
+
+**The card** goes from the request to contenir-commerce's `CardDetails` and on to the gateway, and nowhere else: it
+is never kept in the session, never put back into the form, and a problem with it names the field, never what was
+typed. Taking card details on the site's own page puts it in the scope of PCI DSS: serve the checkout over HTTPS and
+keep request bodies out of logs.
+
+**One attempt, one charge.** The review issues an attempt token (`Checkout\SessionPayment`) that the payment form
+carries; with the order's reference it makes the charge's idempotency key, as contenir-commerce expects. A form
+submitted twice is recognised by its token only if the session is locked for the length of a request, as
+mezzio-session-ext's is by default: do not configure it as non-locking, or use a session store that does not lock,
+for the checkout.
+
+**Hosted checkout.** The details and review steps do not depend on how the card is taken. A shop on a hosted page
+(Stripe Checkout) would post the review's form to a handler that creates the pending order and calls
+`CheckoutService::beginCheckout()` instead; that handler, the thank-you completion and the webhook are to follow.
+
+### Thank-you
+
+The thank-you page shows the order the session says the buyer has just paid for; an order is never shown from a
+reference in the URL. Without one, the buyer is sent to the cart.
+
+### The templates
+
+Each step renders a laminas-view template the package ships, inside the site's layout, and a site overrides it as it
+overrides the cart's: `checkout-details`, `checkout-review`, `checkout-problem` and `checkout-thank-you` in the
+`contenir-commerce` namespace. Every template receives `options`, the `Checkout\CheckoutOptions` (for the paths), and:
+
+| Template | Receives |
+| --- | --- |
+| `checkout-details` | `values` (each field by name), `errors` (a sentence per invalid field), `error` (for the whole form, or null), `countries`, `csrf` |
+| `checkout-review` | `cart` (contenir-commerce's `PricedCart`), `details` (`CheckoutDetails`), `voucherCode`, `error`, `csrf`, `attempt` |
+| `checkout-problem` | `problem` (`CheckoutProblem`, with `message()`), `titles`, `country`, `orderRef` |
+| `checkout-thank-you` | `order` (`AbstractOrderEntity`), `lines` (its order lines) |
+
+Every form posts its `csrf` token; the payment form also its `attempt`.
+
+### Configuration
+
+```php
+return [
+    'contenir_commerce_mezzio' => [
+        'checkout' => [
+            'details_template'    => 'contenir-commerce::checkout-details',
+            'review_template'     => 'contenir-commerce::checkout-review',
+            'problem_template'    => 'contenir-commerce::checkout-problem',
+            'thank_you_template'  => 'contenir-commerce::checkout-thank-you',
+            'cart_path'           => '/cart',
+            'details_path'        => '/checkout',
+            'review_path'         => '/checkout/review',
+            'pay_path'            => '/checkout/pay',
+            'thank_you_path'      => '/checkout/thank-you',
+            'session_key'         => 'contenir_commerce_checkout', // the details and the voucher code
+            'payment_session_key' => 'contenir_commerce_payment',  // the attempts to pay
+            'countries'           => [],                            // e.g. ['AU' => 'Australia']; any code when empty
+        ],
     ],
 ];
 ```

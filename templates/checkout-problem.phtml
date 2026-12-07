@@ -1,0 +1,36 @@
+<?php
+
+/**
+ * The default problem page, for laminas-view. A content fragment: it renders inside the site's layout.
+ *
+ * A site overrides it by adding a path of its own for the "contenir-commerce" template namespace, or by naming
+ * another template in contenir_commerce_mezzio.checkout.problem_template.
+ *
+ * @var Laminas\View\Renderer\PhpRenderer $this
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutProblem $problem
+ * @var list<string> $titles
+ * @var string|null $country
+ * @var string|null $orderRef
+ * @var Contenir\Commerce\Mezzio\Checkout\CheckoutOptions $options
+ */
+?>
+<section class="checkout checkout--problem">
+    <h1 class="checkout__title">There's a problem with your order</h1>
+    <p class="checkout__problem" role="alert"><?= $this->escapeHtml($problem->message()) ?></p>
+    <?php if ([] !== $titles): ?>
+        <ul class="checkout__titles">
+            <?php foreach ($titles as $title): ?>
+                <li><?= $this->escapeHtml($title) ?></li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+    <?php if (null !== $orderRef): ?>
+        <p class="checkout__reference">Order reference: <?= $this->escapeHtml($orderRef) ?></p>
+    <?php endif ?>
+    <p class="checkout__actions">
+        <?php if (Contenir\Commerce\Mezzio\Checkout\CheckoutProblem::Unshippable === $problem): ?>
+            <a href="<?= $this->escapeHtmlAttr($options->detailsPath) ?>">Change the delivery address</a>
+        <?php endif ?>
+        <a href="<?= $this->escapeHtmlAttr($options->cartPath) ?>">Back to cart</a>
+    </p>
+</section>

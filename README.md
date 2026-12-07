@@ -41,4 +41,4 @@ composer mutation-test     # Infection
 
 ## Licence
 
-MIT. See [LICENSE.md](LICENSE.md).
+BSD-3-Clause. See [LICENSE.md](LICENSE.md).

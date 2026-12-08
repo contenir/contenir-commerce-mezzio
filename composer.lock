@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5e2f9e9cc1922e622492130feac712db",
+    "content-hash": "4d4e13e241c89019d6aedc88dabb1dc9",
     "packages": [
         {
             "name": "contenir/contenir-commerce",
-            "version": "dev-main",
+            "version": "dev-feat/order-email-queue",
             "source": {
                 "type": "git",
                 "url": "https://github.com/contenir/contenir-commerce.git",
-                "reference": "28019ba2c3b1a60137533a09f6cfaf6783c3a8bf"
+                "reference": "cedbaabde0c446f3603d72787dd3ce4ed1c194fe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/28019ba2c3b1a60137533a09f6cfaf6783c3a8bf",
-                "reference": "28019ba2c3b1a60137533a09f6cfaf6783c3a8bf",
+                "url": "https://api.github.com/repos/contenir/contenir-commerce/zipball/cedbaabde0c446f3603d72787dd3ce4ed1c194fe",
+                "reference": "cedbaabde0c446f3603d72787dd3ce4ed1c194fe",
                 "shasum": ""
             },
             "require": {
@@ -38,7 +38,6 @@
                 "php-db/phpdb-sqlite": "^0.2.0 || 0.3.x-dev",
                 "phpunit/phpunit": "^11.5.50"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "laminas": {
@@ -72,7 +71,7 @@
                 "issues": "https://github.com/contenir/contenir-commerce/issues",
                 "source": "https://github.com/contenir/contenir-commerce"
             },
-            "time": "2026-12-07T01:49:25+00:00"
+            "time": "2026-12-08T00:34:44+00:00"
         },
         {
             "name": "contenir/contenir-db-model",
@@ -5901,7 +5900,14 @@
             "time": "2026-11-15T13:41:13+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "contenir/contenir-commerce",
+            "version": "dev-feat/order-email-queue",
+            "alias": "2.0.x-dev",
+            "alias_normalized": "2.0.9999999.9999999-dev"
+        }
+    ],
     "minimum-stability": "dev",
     "stability-flags": {
         "contenir/contenir-commerce": 20,

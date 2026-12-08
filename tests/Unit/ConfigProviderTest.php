@@ -32,7 +32,7 @@ final class ConfigProviderTest extends TestCase
                 $provider->getTemplates(),
                 CartHandlerFactory::class,
                 PlaceOrderHandlerFactory::class,
-                19,
+                20,
                 realpath(dirname(__DIR__, levels: 2) . '/templates'),
             ],
             [

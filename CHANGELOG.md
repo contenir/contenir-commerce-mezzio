@@ -29,3 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `contenir_commerce_mezzio.emails`.
 - Requires contenir/contenir-commerce `2.0.x-dev`, for its cart, direct charges and billing address, until it is
   tagged, mezzio/mezzio-csrf, contenir/contenir-mail `^0.4` and psr/log.
+- Queued order emails: `bin/contenir-commerce-emails` (`Console\SendQueuedEmailsCommand`), run from cron, sends the
+  emails contenir-commerce's `OrderEmailQueue` queued where the site's listeners don't run, such as in the CMS, through
+  `Email\QueuedOrderEmails` and `OrderEmails`, as the listener would have sent them. Each is taken before it is sent,
+  so it goes out once; a failure is in the email log.

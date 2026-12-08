@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Sends the order emails queued where the site's own listeners don't run, such as in the CMS. Cron runs it every
+ * minute, from the site's root:
+ *
+ *     * * * * * cd /path/to/site && php vendor/bin/contenir-commerce-emails
+ *
+ * See `contenir-commerce-emails --help` for the options.
+ */
+
+declare(strict_types=1);
+
+use Contenir\Commerce\Mezzio\Console\ContainerFile;
+use Contenir\Commerce\Mezzio\Console\SendQueuedEmailsCommand;
+
+foreach ([__DIR__ . '/../../../autoload.php', __DIR__ . '/../vendor/autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+$cwd = (string) getcwd();
+
+exit((new SendQueuedEmailsCommand(
+    static fn(string $file): Psr\Container\ContainerInterface => ContainerFile::load($file, $cwd),
+    static function (string $text): void {
+        fwrite(STDOUT, $text);
+    },
+    static function (string $text): void {
+        fwrite(STDERR, $text);
+    },
+))->run(array_values(array_slice($argv, 1))));

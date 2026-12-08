@@ -290,6 +290,24 @@ return [
 ];
 ```
 
+### Emails queued in the CMS
+
+The CMS's commerce add-on doesn't run the site's listeners: its order steps queue the dispatched and refund emails in
+contenir-commerce's `commerce_order_email_queue` (see its
+[email log](https://github.com/contenir/contenir-commerce/blob/main/docs/email-log.md#queued-order-emails) docs, for
+the table). `bin/contenir-commerce-emails` sends them through `Email\OrderEmails`, with the site's templates,
+transport and settings, as the listener would have. Cron runs it from the site's root every minute:
+
+```cron
+* * * * * cd /path/to/site && php vendor/bin/contenir-commerce-emails
+```
+
+It reads the site's container from `config/container.php` (`--container=FILE` for another) and sends at most 50
+emails a run, oldest first (`--limit=N`). Each email is taken in one conditional update before it is sent, so two
+runs at once never send it twice; one that fails is in the email log as failed, with the reason, and is not tried
+again. It says how many it sent, how many failed and how many were for orders no longer there, and exits 1 when it
+can't read the queue. The checkout's own emails are still sent by the listener, as the order is paid.
+
 ## Development
 
 The QA toolchain is [contenir/contenir-qa-tools](https://github.com/contenir/contenir-qa-tools).

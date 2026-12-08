@@ -17,7 +17,7 @@
     },
     "require": {
         "php": "~8.3.0 || ~8.4.0 || ~8.5.0",
-        "contenir/contenir-commerce": "2.0.x-dev",
+        "contenir/contenir-commerce": "dev-feat/order-email-queue as 2.0.x-dev",
         "contenir/contenir-mail": "^0.4",
         "mezzio/mezzio-csrf": "^1.12",
         "mezzio/mezzio-session": "^1.15",
@@ -37,6 +37,9 @@
         "php-db/phpdb-sqlite": "^0.2.0 || 0.3.x-dev",
         "phpunit/phpunit": "^11.5.50"
     },
+    "bin": [
+        "bin/contenir-commerce-emails"
+    ],
     "autoload": {
         "psr-4": {
             "Contenir\\Commerce\\Mezzio\\": "src/"

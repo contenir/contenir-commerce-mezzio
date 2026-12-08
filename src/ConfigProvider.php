@@ -16,6 +16,7 @@ use Contenir\Commerce\Mezzio\Email\OrderEmailListener;
 use Contenir\Commerce\Mezzio\Email\OrderEmailOptions;
 use Contenir\Commerce\Mezzio\Email\OrderEmails;
 use Contenir\Commerce\Mezzio\Email\OrderMailer;
+use Contenir\Commerce\Mezzio\Email\QueuedOrderEmails;
 use Contenir\Commerce\Mezzio\Factory\CartHandlerFactory;
 use Contenir\Commerce\Mezzio\Factory\CartOptionsFactory;
 use Contenir\Commerce\Mezzio\Factory\CartResponsesFactory;
@@ -29,6 +30,7 @@ use Contenir\Commerce\Mezzio\Factory\OrderEmailsFactory;
 use Contenir\Commerce\Mezzio\Factory\OrderMailerFactory;
 use Contenir\Commerce\Mezzio\Factory\PendingOrdersFactory;
 use Contenir\Commerce\Mezzio\Factory\PlaceOrderHandlerFactory;
+use Contenir\Commerce\Mezzio\Factory\QueuedOrderEmailsFactory;
 use Contenir\Commerce\Mezzio\Factory\ReviewHandlerFactory;
 use Contenir\Commerce\Mezzio\Factory\ReviewPageFactory;
 use Contenir\Commerce\Mezzio\Factory\SessionCartFactory;
@@ -74,6 +76,7 @@ final class ConfigProvider
                 OrderMailer::class            => OrderMailerFactory::class,
                 PendingOrders::class          => PendingOrdersFactory::class,
                 PlaceOrderHandler::class      => PlaceOrderHandlerFactory::class,
+                QueuedOrderEmails::class      => QueuedOrderEmailsFactory::class,
                 ReviewHandler::class          => ReviewHandlerFactory::class,
                 ReviewPage::class             => ReviewPageFactory::class,
                 SessionCart::class            => SessionCartFactory::class,
